@@ -70,7 +70,7 @@ internal static unsafe partial class Utils
         candidate ??= fl.FirstOrNull(x => x.NameString.Contains(rem, StringComparison.OrdinalIgnoreCase));
         if(candidate == null)
         {
-            Notify.Error("Could not find this friend");
+            Notify.Error("找不到该好友");
         }
         else
         {
@@ -407,7 +407,7 @@ internal static unsafe partial class Utils
                     }
                     if(x.Key.ID == 70)
                     {
-                        dict[TaskAetheryteAethernetTeleport.FirmamentAethernetId] = "Firmament";
+                        dict[TaskAetheryteAethernetTeleport.FirmamentAethernetId] = "天穹街";
                     }
                 }
                 foreach(var x in S.Data.ResidentialAethernet.ZoneInfo)
@@ -639,12 +639,12 @@ internal static unsafe partial class Utils
 
     public static void DrawWorldSelector(ICollection<int> worldList)
     {
-        ImGuiEx.CollectionCheckbox("All", ExcelWorldHelper.GetPublicWorlds().Select(x => (int)x.RowId), worldList);
+        ImGuiEx.CollectionCheckbox("全部", ExcelWorldHelper.GetPublicWorlds().Select(x => (int)x.RowId), worldList);
         ImGui.Indent();
         var regions = Enum.GetValues<ExcelWorldHelper.Region>();
         foreach(var r in regions)
         {
-            ImGuiEx.CollectionCheckbox(r.ToString(), ExcelWorldHelper.GetPublicWorlds(r).Select(x => (int)x.RowId), worldList);
+            ImGuiEx.CollectionCheckbox($"{r.GetDisplayName()}##{r}", ExcelWorldHelper.GetPublicWorlds(r).Select(x => (int)x.RowId), worldList);
             var dc = ExcelWorldHelper.GetDataCenters(r);
             ImGui.Indent();
             foreach(var d in dc)
@@ -692,7 +692,7 @@ internal static unsafe partial class Utils
     {
         if(IsTravelBlocked(charaName, charaWorld, sourceWorld, targetWorld))
         {
-            var err = $"Character {charaName}@{ExcelWorldHelper.GetName(charaWorld)} can not travel from {ExcelWorldHelper.GetName(sourceWorld)} to {ExcelWorldHelper.GetName(targetWorld)}. Access Lifestream - Travel Block to change it.";
+            var err = $"角色 {charaName}@{ExcelWorldHelper.GetName(charaWorld)} 无法从 {ExcelWorldHelper.GetName(sourceWorld)} 前往 {ExcelWorldHelper.GetName(targetWorld)}。可在 Lifestream 的“跨界限制”中修改。";
             Svc.Toasts.ShowError(err);
             Notify.Error(err);
             DuoLog.Error(err);
@@ -715,7 +715,7 @@ internal static unsafe partial class Utils
                 point = worldPos;
             }
             ImGui.BeginTooltip();
-            ImGuiEx.Text($"Point: {point:F2}\nLeft-click to finish");
+            ImGuiEx.Text($"坐标：{point:F2}\n左键点击以确认");
             ImGui.EndTooltip();
             if(IsKeyPressed((int)Keys.LButton))
             {
@@ -745,7 +745,7 @@ internal static unsafe partial class Utils
                 point = worldPos.ToVector2();
             }
             ImGui.BeginTooltip();
-            ImGuiEx.Text($"Point: {point:F2}\nLeft-click to finish");
+            ImGuiEx.Text($"坐标：{point:F2}\n左键点击以确认");
             ImGui.EndTooltip();
             if(IsKeyPressed((int)Keys.LButton))
             {
@@ -790,27 +790,27 @@ internal static unsafe partial class Utils
         {
             value = Player.Position.ToVector2();
         }
-        ImGuiEx.Tooltip("To player positon");
+        ImGuiEx.Tooltip("设为角色当前位置");
         ImGui.SameLine(0, 1);
         if(ImGuiEx.IconButton(FontAwesomeIcon.Crosshairs, $"target{id}", enabled: Svc.Targets.Target != null))
         {
             value = Svc.Targets.Target.Position.ToVector2();
         }
-        ImGuiEx.Tooltip("To target positon");
+        ImGuiEx.Tooltip("设为目标位置");
         ImGui.SameLine(0, 1);
         if(ImGuiEx.IconButton(FontAwesomeIcon.MousePointer, $"target{id}", enabled: Player.Interactable))
         {
             BeginScreenToWorldSelection(id, value);
         }
         ScreenToWorldSelector(id, ref value);
-        ImGuiEx.Tooltip("Select with mouse");
+        ImGuiEx.Tooltip("用鼠标选择坐标");
         /*ImGui.SameLine(0, 1);
         if(ImGuiEx.IconButton(FontAwesomeIcon.Flag, $"flag{id}", enabled: Player.Interactable && AgentMap.Instance()->IsFlagMarkerSet == true))
         {
             var marker = AgentMap.Instance()->FlagMapMarker;
             value = new(marker.XFloat, marker.YFloat);
         }*/
-        ImGuiEx.Tooltip("To map flag");
+        ImGuiEx.Tooltip("设为地图旗标位置");
 
         ImGui.SameLine(0, 1);
         if(ImGuiEx.IconButton(FontAwesomeIcon.Brush, $"splatoon{id}"))
@@ -827,21 +827,21 @@ internal static unsafe partial class Utils
                     }
                     else
                     {
-                        Notify.Error("Element is not selected");
+                        Notify.Error("尚未选中元素");
                     }
                 }
                 else
                 {
-                    Notify.Error("Splatoon is not installed");
+                    Notify.Error("未安装 Splatoon");
                 }
             }
             catch(Exception e)
             {
                 e.Log();
-                Notify.Error("An error occurred while retrieving element coordinates");
+                Notify.Error("读取元素坐标时出错");
             }
         }
-        ImGuiEx.Tooltip("From selected Splatoon element");
+        ImGuiEx.Tooltip("使用选中的 Splatoon 元素坐标");
     }
 
     public static void DrawVector3Selector(string id, ref Vector3 value)
@@ -853,20 +853,20 @@ internal static unsafe partial class Utils
         {
             value = Player.Position;
         }
-        ImGuiEx.Tooltip("To player positon");
+        ImGuiEx.Tooltip("设为角色当前位置");
         ImGui.SameLine(0, 1);
         if(ImGuiEx.IconButton(FontAwesomeIcon.Crosshairs, $"target{id}", enabled: Svc.Targets.Target != null))
         {
             value = Svc.Targets.Target.Position;
         }
-        ImGuiEx.Tooltip("To target positon");
+        ImGuiEx.Tooltip("设为目标位置");
         ImGui.SameLine(0, 1);
         if(ImGuiEx.IconButton(FontAwesomeIcon.MousePointer, $"target{id}", enabled: Player.Interactable))
         {
             BeginScreenToWorldSelection(id, value);
         }
         ScreenToWorldSelector(id, ref value);
-        ImGuiEx.Tooltip("Select with mouse");
+        ImGuiEx.Tooltip("用鼠标选择坐标");
         /*ImGui.SameLine(0, 1);
         if(ImGuiEx.IconButton(FontAwesomeIcon.Flag, $"flag{id}", enabled: Player.Interactable && AgentMap.Instance()->IsFlagMarkerSet == true))
         {
@@ -890,21 +890,21 @@ internal static unsafe partial class Utils
                     }
                     else
                     {
-                        Notify.Error("Element is not selected");
+                        Notify.Error("尚未选中元素");
                     }
                 }
                 else
                 {
-                    Notify.Error("Splatoon is not installed");
+                    Notify.Error("未安装 Splatoon");
                 }
             }
             catch(Exception e)
             {
                 e.Log();
-                Notify.Error("An error occurred while retrieving element coordinates");
+                Notify.Error("读取元素坐标时出错");
             }
         }
-        ImGuiEx.Tooltip("From selected Splatoon element");
+        ImGuiEx.Tooltip("使用选中的 Splatoon 元素坐标");
     }
 
     public static IEnumerable<uint> GetAllRegisteredAethernetDestinations()
@@ -927,7 +927,7 @@ internal static unsafe partial class Utils
             {
                 if(Svc.AetheryteList.Any(x => x.AetheryteId == (int)c))
                 {
-                    DuoLog.Warning($"{gateway} is not unlocked, but {c} is, adjusting.");
+                    DuoLog.Warning($"尚未解锁 {Lang.WorldChangeAetherytes[gateway]}，改用已解锁的 {Lang.WorldChangeAetherytes[c]}。");
                     gateway = c;
                     break;
                 }
@@ -1110,7 +1110,13 @@ internal static unsafe partial class Utils
     public static bool TryParseWard(string s, out AddressBookEntry entry, out string? aetheryte, bool retry = false)
     {
         aetheryte = null;
-        entry = null;
+        var address = Regex.Match(s, ReplaceAddressBookRegex(@"^(%worlds)%delimiter(%city)\s*第\s*([0-9]{1,2})\s*区(?:\s+([^0-9].*))?$"), RegexOptions.IgnoreCase);
+        entry = address.Success ? BuildAddressBookEntry(address.Groups[1].Value, address.Groups[2].Value, address.Groups[3].Value, "0", false, false) : null;
+        if(entry != null)
+        {
+            aetheryte = address.Groups[4].Success ? address.Groups[4].Value : null;
+            return true;
+        }
         {
             var regex = ReplaceAddressBookRegex(@"(%worlds)%delimiter(%city)%delimiter(W|ward)%shortDelimiter%numeric%shortDelimiter([^0-9]+)");
             PluginLog.Debug($"[Ward] Testing vs: {regex}");
@@ -1147,7 +1153,15 @@ internal static unsafe partial class Utils
 
     public static bool TryParseAddressBookEntry(string s, out AddressBookEntry entry, bool retry = false)
     {
+        var address = Regex.Match(s, ReplaceAddressBookRegex(@"^(%worlds)%delimiter(%city)\s*第\s*(?<ward>[0-9]{1,2})\s*区\s*(?:(?<plot>[0-9]{1,2})\s*号|(?:(?<subdivision>扩建区)\s*)?公寓\s*(?<apartment>[0-9]{1,5})\s*号房)$"), RegexOptions.IgnoreCase);
         entry = null;
+        if(address.Success)
+        {
+            var apartment = address.Groups["apartment"];
+            entry = BuildAddressBookEntry(address.Groups[1].Value, address.Groups[2].Value, address.Groups["ward"].Value,
+                apartment.Success ? apartment.Value : address.Groups["plot"].Value, apartment.Success, address.Groups["subdivision"].Success);
+            if(entry != null) return true;
+        }
         {
             var regex = ReplaceAddressBookRegex(@"(%worlds)%delimiter(%city)%delimiter(W|ward)%shortDelimiter%numeric%delimiter(P|plot)%shortDelimiter%numeric");
             PluginLog.Debug($"Testing vs: {regex}");
@@ -1215,11 +1229,11 @@ internal static unsafe partial class Utils
 
     public static string ReplaceAddressBookRegex(string str)
     {
-        var cities = "goblet|the goblet|lavender beds|the lavender beds|lavender|lb|empy|empyreum|shiro|shirogane|mist";
-        var worlds = ExcelWorldHelper.GetPublicWorlds().Select(x => x.Name.ToString()).Join("|") + "|[a-z]{3,30}";
+        var cities = "goblet|the goblet|lavender beds|the lavender beds|lavender|lb|empy|empyreum|shiro|shirogane|mist|" + string.Join("|", TabAddressBook.ResidentialNames.Values.Select(Regex.Escape));
+        var worlds = ExcelWorldHelper.GetPublicWorlds().Select(x => Regex.Escape(x.Name.ToString())).Join("|") + "|[a-z]{3,30}";
         return str.Replace("%worlds", worlds)
-            .Replace("%delimiter", @"[\s\.\,\-\(\)\t]{1,10}")
-            .Replace("%optDelimiter", @"[\s\.\,\-\(\)\t]{0,10}")
+            .Replace("%delimiter", @"[\s\.\,，\-\(\)\t]{1,10}")
+            .Replace("%optDelimiter", @"[\s\.\,，\-\(\)\t]{0,10}")
             .Replace("%city", cities)
             .Replace("%shortDelimiter", @"[\s\.\-\t]{0,3}")
             .Replace("%numeric", "([0-9]{1,2})");
@@ -1262,6 +1276,11 @@ internal static unsafe partial class Utils
 
     public static ResidentialAetheryteKind? ParseResidentialAetheryteKind(string s)
     {
+        foreach(var (kind, name) in TabAddressBook.ResidentialNames)
+        {
+            if(string.Equals(s, name, StringComparison.Ordinal)) return kind;
+        }
+
         if(s.ContainsAny(StringComparison.OrdinalIgnoreCase, "mist"))
         {
             return ResidentialAetheryteKind.Limsa;
@@ -1348,12 +1367,12 @@ internal static unsafe partial class Utils
     {
         if(!Player.Available)
         {
-            Notify.Error($"Can not travel while character is not available");
+            Notify.Error($"角色当前不可操作，无法传送");
             return;
         }
         if(!S.Data.DataStore.DCWorlds.Contains(ExcelWorldHelper.GetName(entry.World)) && !S.Data.DataStore.Worlds.Contains(ExcelWorldHelper.GetName(entry.World)))
         {
-            Notify.Error($"Can not travel to {ExcelWorldHelper.GetName(entry.World)}");
+            Notify.Error($"无法前往 {ExcelWorldHelper.GetName(entry.World)}");
             return;
         }
         // Check first if already at our destination.
@@ -1411,12 +1430,12 @@ internal static unsafe partial class Utils
     {
         if(!Player.Available)
         {
-            Notify.Error($"Can not travel while character is not available");
+            Notify.Error($"角色当前不可操作，无法传送");
             return;
         }
         if(!S.Data.DataStore.DCWorlds.Contains(ExcelWorldHelper.GetName(entry.World)) && !S.Data.DataStore.Worlds.Contains(ExcelWorldHelper.GetName(entry.World)))
         {
-            Notify.Error($"Can not travel to {ExcelWorldHelper.GetName(entry.World)}");
+            Notify.Error($"无法前往 {ExcelWorldHelper.GetName(entry.World)}");
             return;
         }
         TaskTpAndGoToWard.Enqueue(ExcelWorldHelper.GetName(entry.World), entry.City, entry.Ward, null, false, false, aetherytePartial);
@@ -1469,30 +1488,7 @@ internal static unsafe partial class Utils
         return ret;
     }
 
-    public static string GetAutoName(this AddressBookEntry entry)
-    {
-        var builder = new StringBuilder();
-        builder.Append(ExcelWorldHelper.GetName(entry.World));
-        builder.Append(", ");
-        builder.Append(TabAddressBook.ResidentialNames.SafeSelect(entry.City) ?? "???");
-        builder.Append(", Ward ");
-        builder.Append(entry.Ward);
-        if(entry.PropertyType == PropertyType.House)
-        {
-            builder.Append(", Plot ");
-            builder.Append(entry.Plot);
-        }
-        if(entry.PropertyType == PropertyType.Apartment)
-        {
-            builder.Append(", Apartment ");
-            builder.Append(entry.Apartment);
-            if(entry.ApartmentSubdivision)
-            {
-                builder.Append(" (subdivision)");
-            }
-        }
-        return builder.ToString();
-    }
+    public static string GetAutoName(this AddressBookEntry entry) => entry.GetAddressString();
 
     public static bool RenderIcon(this ResidentialAetheryteKind residentialAetheryte, float? size = null)
     {
@@ -1584,7 +1580,7 @@ internal static unsafe partial class Utils
 
     internal static string GetInnNameFromTerritory(uint tt)
     {
-        if(tt == 0) return "Autodetect";
+        if(tt == 0) return "自动选择";
         if(Svc.Data.GetExcelSheet<TerritoryType>().TryGetRow(tt, out var t))
         {
             var inn = Svc.Data.GetExcelSheet<TerritoryType>().FirstOrNull(x => x.PlaceNameRegion.ValueNullable?.RowId == t.PlaceNameRegion.Value.RowId && x.TerritoryIntendedUse.RowId == (int)TerritoryIntendedUseEnum.Inn);

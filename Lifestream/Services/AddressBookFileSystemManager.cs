@@ -28,7 +28,7 @@ public class AddressBookFileSystemManager
         if(item.Entries == null)
         {
             item = null;
-            Notify.Error($"Item contains invalid data");
+            Notify.Error($"条目数据无效");
         }
         item.IsDefault = false;
         item.GUID = Guid.NewGuid();
@@ -39,7 +39,7 @@ public class AddressBookFileSystemManager
         try
         {
             var item = EzConfig.DefaultSerializationFactory.Deserialize<AddressBookFolder>(clipboardText);
-            if(item != null && item.ExportedName != null && !item.ExportedName.EqualsIgnoreCase("Default Book"))
+            if(item != null && item.ExportedName != null && !item.ExportedName.EqualsIgnoreCaseAny("Default Book", "默认地址簿"))
             {
                 newName = item.ExportedName;
             }
@@ -69,11 +69,11 @@ public class AddressBookFileSystemManager
                 }
                 if(entry == null)
                 {
-                    Notify.Error("Could not move");
+                    Notify.Error("无法移动条目");
                 }
                 else if(folder == leaf.Value)
                 {
-                    Notify.Error($"Could not move to the same folder");
+                    Notify.Error($"条目已在该文件夹中");
                 }
                 else
                 {

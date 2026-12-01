@@ -26,7 +26,7 @@ public unsafe static class TaskThroughFriendTeleport
     {
         if(P.TaskManager.IsBusy)
         {
-            DuoLog.Error($"Lifestream is busy");
+            DuoLog.Error($"Lifestream 正忙");
             return;
         }
         if(!Player.Available) return;
@@ -51,7 +51,7 @@ public unsafe static class TaskThroughFriendTeleport
                         }
                         else
                         {
-                            Notify.Error("Specified player is located in different world.");
+                            Notify.Error("该角色位于其他服务器。");
                             return true;
                         }
                     }
@@ -77,7 +77,7 @@ public unsafe static class TaskThroughFriendTeleport
                                     if(teleportType.EqualsAny(null, HouseTeleportTarget.Private_Estate_Hall) && (long)LastEstateTeleportationList.Value.PrivateHouseId.Id != -1)
                                     {
                                         Callback.Fire(addon, true, 1);
-                                        Notify.Success($"Teleporting to Private house.");
+                                        Notify.Success($"正在传送到好友的个人房屋。");
 
                                         var data = Utils.GetCustomPathData(Utils.GetResidentialAetheryteByTerritoryType(LastEstateTeleportationList.Value.PrivateHouseId.TerritoryTypeId).Value, LastEstateTeleportationList.Value.PrivateHouseId.WardIndex, LastEstateTeleportationList.Value.PrivateHouseId.PlotIndex);
                                         PluginLog.Information($"Query path data for {Utils.GetResidentialAetheryteByTerritoryType(LastEstateTeleportationList.Value.PrivateHouseId.TerritoryTypeId).Value}, w{LastEstateTeleportationList.Value.PrivateHouseId.WardIndex}, p{LastEstateTeleportationList.Value.PrivateHouseId.PlotIndex}");
@@ -99,7 +99,7 @@ public unsafe static class TaskThroughFriendTeleport
                                         Callback.Fire(addon, true, 2);
                                         if(LastEstateTeleportationList.Value.ApartmentFlag == 1)
                                         {
-                                            Notify.Success($"Teleporting to Apartment.");
+                                            Notify.Success($"正在传送到好友的公寓。");
                                             P.TaskManager.InsertStack($"{nameof(TaskThroughFriendTeleport)}: {nameof(Enqueue)} (Apartment)", () =>
                                             {
                                                 TaskApproachAndInteractWithApartmentEntrance.Enqueue(false);
@@ -110,7 +110,7 @@ public unsafe static class TaskThroughFriendTeleport
                                         }
                                         else
                                         {
-                                            Notify.Warning("Teleporting to Apartment. Will not enter, as access has been denied.");
+                                            Notify.Warning("正在传送到好友的公寓。因没有访问权限，将停在入口处。");
                                         }
                                         wait();
                                         return true;
@@ -118,7 +118,7 @@ public unsafe static class TaskThroughFriendTeleport
                                     else if(teleportType.EqualsAny(null, HouseTeleportTarget.Free_Company_Estate_Hall) && (long)LastEstateTeleportationList.Value.FreeCompanyHouseId.Id != -1)
                                     {
                                         Callback.Fire(addon, true, 0);
-                                        Notify.Success($"Teleporting to Free company.");
+                                        Notify.Success($"正在传送到好友的部队房屋。");
 
                                         var data = Utils.GetCustomPathData(Utils.GetResidentialAetheryteByTerritoryType(LastEstateTeleportationList.Value.FreeCompanyHouseId.TerritoryTypeId).Value, LastEstateTeleportationList.Value.FreeCompanyHouseId.WardIndex, LastEstateTeleportationList.Value.FreeCompanyHouseId.PlotIndex);
                                         HouseEnterMode mode = data?.GetHouseEnterMode() ?? HouseEnterMode.None;
@@ -143,11 +143,11 @@ public unsafe static class TaskThroughFriendTeleport
                                         if((long)LastEstateTeleportationList.Value.FreeCompanyHouseId.Id != -1) avail.Add(HouseTeleportTarget.Free_Company_Estate_Hall);
                                         if(teleportType == null || avail.Count == 0)
                                         {
-                                            Notify.Error($"No friend's property found.");
+                                            Notify.Error($"找不到好友的房屋。");
                                         }
                                         else
                                         {
-                                            Notify.Error($"You have requested to teleport to {teleportType.ToString().Replace("_", " ")}. Available teleports: {avail.Select(x => x.ToString().Replace("_", " ")).Print()}");
+                                            Notify.Error($"请求前往{teleportType.GetDisplayName()}。可用目的地：{string.Join("、", avail.Select(x => x.GetDisplayName()))}");
                                         }
                                         return true;
                                     }
@@ -160,7 +160,7 @@ public unsafe static class TaskThroughFriendTeleport
                 }
                 else
                 {
-                    Notify.Error($"Could not find requested friend {friendName}");
+                    Notify.Error($"找不到好友 {friendName}");
                     return true;
                 }
             }

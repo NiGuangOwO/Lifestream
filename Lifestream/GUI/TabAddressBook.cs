@@ -12,24 +12,24 @@ public static unsafe class TabAddressBook
 {
     public static readonly Dictionary<ResidentialAetheryteKind, string> ResidentialNames = new()
     {
-        [ResidentialAetheryteKind.Gridania] = "Lavender Beds",
-        [ResidentialAetheryteKind.Limsa] = "Mist",
-        [ResidentialAetheryteKind.Uldah] = "Goblet",
-        [ResidentialAetheryteKind.Kugane] = "Shirogane",
-        [ResidentialAetheryteKind.Foundation] = "Empyreum",
+        [ResidentialAetheryteKind.Gridania] = "薰衣草苗圃",
+        [ResidentialAetheryteKind.Limsa] = "海雾村",
+        [ResidentialAetheryteKind.Uldah] = "高脚孤丘",
+        [ResidentialAetheryteKind.Kugane] = "白银乡",
+        [ResidentialAetheryteKind.Foundation] = "穹顶皓天",
     };
 
     public static readonly Dictionary<SortMode, string> SortModeNames = new()
     {
-        [SortMode.Manual] = "Manual (drag and drop)",
-        [SortMode.Name] = "Name (A-Z)",
-        [SortMode.NameReversed] = "Name (Z-A)",
-        [SortMode.World] = "World (A-Z)",
-        [SortMode.WorldReversed] = "World (Z-A)",
-        [SortMode.Plot] = "Plot (1-9)",
-        [SortMode.PlotReversed] = "Plot (9-1)",
-        [SortMode.Ward] = "Ward (1-9)",
-        [SortMode.WardReversed] = "Ward (9-1)",
+        [SortMode.Manual] = "手动（拖放排序）",
+        [SortMode.Name] = "名称升序",
+        [SortMode.NameReversed] = "名称降序",
+        [SortMode.World] = "服务器升序",
+        [SortMode.WorldReversed] = "服务器降序",
+        [SortMode.Plot] = "地皮编号升序",
+        [SortMode.PlotReversed] = "地皮编号降序",
+        [SortMode.Ward] = "小区编号升序",
+        [SortMode.WardReversed] = "小区编号降序",
     };
     private static Guid CurrentDrag = Guid.Empty;
 
@@ -42,7 +42,7 @@ public static unsafe class TabAddressBook
         if(C.AddressBookFolders.Count == 0)
         {
             var book = new AddressBookFolder() { IsDefault = true };
-            S.AddressBookFileSystemManager.FileSystem.Create(book, "Default Book", out _);
+            S.AddressBookFileSystemManager.FileSystem.Create(book, "默认地址簿", out _);
         }
         if(ImGui.BeginChild("Child"))
         {
@@ -57,7 +57,7 @@ public static unsafe class TabAddressBook
                 {
                     selector.SelectByValue(value);
                 }
-                ImGuiEx.TextWrapped($"To begin, select an address book to use.");
+                ImGuiEx.TextWrapped($"请先选择一本地址簿。");
             }
         }
         ImGui.EndChild();
@@ -102,7 +102,7 @@ public static unsafe class TabAddressBook
         {
             ImGuiEx.LineCentered(() =>
             {
-                if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "Add New"))
+                if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "添加"))
                 {
                     var h = HousingManager.Instance();
                     var entry = GetNewAddressBookEntry();
@@ -110,7 +110,7 @@ public static unsafe class TabAddressBook
                     InputWardDetailDialog.Entry = entry;
                 }
                 ImGui.SameLine();
-                if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Paste, "Paste"))
+                if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Paste, "粘贴"))
                 {
                     try
                     {
@@ -119,7 +119,7 @@ public static unsafe class TabAddressBook
                         {
                             if(!entry.IsValid(out var error))
                             {
-                                Notify.Error($"Could not paste from clipboard:\n{error}");
+                                Notify.Error($"无法从剪贴板粘贴：\n{error}");
                             }
                             else
                             {
@@ -128,7 +128,7 @@ public static unsafe class TabAddressBook
                         }
                         else
                         {
-                            Notify.Error($"Could not paste from clipboard");
+                            Notify.Error($"无法从剪贴板粘贴");
                         }
                     }
                     catch(Exception e)
@@ -139,32 +139,32 @@ public static unsafe class TabAddressBook
                         }
                         else
                         {
-                            Notify.Error($"Could not paste from clipboard:\n{e.Message}");
+                            Notify.Error($"无法从剪贴板粘贴：\n{e.Message}");
                         }
                     }
                 }
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(100f.Scale());
                 ImGuiEx.EnumCombo("##sort", ref book.SortMode, SortModeNames);
-                ImGuiEx.Tooltip($"Select sort mode for this address book");
+                ImGuiEx.Tooltip($"选择此地址簿的排序方式");
                 ImGui.SameLine();
-                if(ImGui.Checkbox($"Default", ref book.IsDefault))
+                if(ImGui.Checkbox($"默认", ref book.IsDefault))
                 {
                     if(book.IsDefault)
                     {
                         C.AddressBookFolders.Where(z => z != book).Each(z => z.IsDefault = false);
                     }
                 }
-                ImGuiEx.Tooltip($"Default book automatically opens when you open plugin first time in a game session.");
+                ImGuiEx.Tooltip($"每次启动游戏后首次打开插件时，自动打开默认地址簿。");
             });
         }
 
         if(ImGui.BeginTable($"##addressbook", 4, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit))
         {
-            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableSetupColumn("World");
-            ImGui.TableSetupColumn("Ward");
-            ImGui.TableSetupColumn("Plot");
+            ImGui.TableSetupColumn("名称", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("服务器");
+            ImGui.TableSetupColumn("小区");
+            ImGui.TableSetupColumn("地皮");
             List<(Vector2 RowPos, Action AcceptDraw)> MoveCommands = [];
             ImGui.TableHeadersRow();
 
@@ -211,24 +211,24 @@ public static unsafe class TabAddressBook
                 }
                 if(ImGui.BeginPopup($"ABMenu {entry.GUID}"))
                 {
-                    if(ImGui.MenuItem("Copy chat-friendly name to clipboard"))
+                    if(ImGui.MenuItem("复制适合在聊天栏发送的地址"))
                     {
                         Copy(entry.GetAddressString());
                     }
                     ImGui.Separator();
-                    if(ImGui.MenuItem("Export to Clipboard"))
+                    if(ImGui.MenuItem("导出到剪贴板"))
                     {
                         Copy(EzConfig.DefaultSerializationFactory.Serialize(entry, false));
                     }
                     if(entry.Alias != "")
                     {
-                        ImGui.MenuItem($"Enable Alias: {entry.Alias}", ref entry.AliasEnabled);
+                        ImGui.MenuItem($"启用别名：{entry.Alias}", ref entry.AliasEnabled);
                     }
-                    if(ImGui.MenuItem("Edit..."))
+                    if(ImGui.MenuItem("编辑…"))
                     {
                         InputWardDetailDialog.Entry = entry;
                     }
-                    if(ImGui.MenuItem("Delete"))
+                    if(ImGui.MenuItem("删除"))
                     {
                         if(ImGuiEx.Ctrl)
                         {
@@ -236,10 +236,10 @@ public static unsafe class TabAddressBook
                         }
                         else
                         {
-                            Svc.Toasts.ShowError($"Hold CTRL and click to delete an entry");
+                            Svc.Toasts.ShowError($"按住 Ctrl 并点击可删除条目");
                         }
                     }
-                    ImGuiEx.Tooltip($"Hold CTRL and click to delete");
+                    ImGuiEx.Tooltip($"按住 Ctrl 并点击可删除");
                     ImGui.EndPopup();
                 }
                 if(ImGui.BeginDragDropSource())
@@ -249,11 +249,11 @@ public static unsafe class TabAddressBook
                     InternalLog.Verbose($"DragDropSource = {entry.GUID}");
                     if(book.SortMode == SortMode.Manual)
                     {
-                        ImGui.SetTooltip("Reorder or move to other folder");
+                        ImGui.SetTooltip("拖动以调整顺序或移到其他文件夹");
                     }
                     else
                     {
-                        ImGui.SetTooltip("Move to other folder");
+                        ImGui.SetTooltip("拖动到其他文件夹");
                     }
                     ImGui.EndDragDropSource();
                 }
@@ -330,7 +330,7 @@ public static unsafe class TabAddressBook
                 if(entry.PropertyType == PropertyType.House)
                 {
                     ImGuiEx.Text(Colors.TabGreen, Lang.SymbolPlot);
-                    ImGuiEx.Tooltip("Plot");
+                    ImGuiEx.Tooltip("地皮");
                     ImGui.SameLine(0, 0);
                     ImGuiEx.Text($"{entry.Plot.FancyDigits()}");
                 }
@@ -339,12 +339,12 @@ public static unsafe class TabAddressBook
                     if(!entry.ApartmentSubdivision)
                     {
                         ImGuiEx.Text(Colors.TabYellow, Lang.SymbolApartment);
-                        ImGuiEx.Tooltip("Apartment");
+                        ImGuiEx.Tooltip("公寓");
                     }
                     else
                     {
                         ImGuiEx.Text(Colors.TabYellow, Lang.SymbolSubdivision);
-                        ImGuiEx.Tooltip("Subdivision Apartment");
+                        ImGuiEx.Tooltip("扩建区公寓");
                     }
                     ImGui.SameLine(0, 0);
                     ImGuiEx.Text($"{entry.Apartment.FancyDigits()}");

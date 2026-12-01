@@ -11,7 +11,7 @@ public static class TaskGeneratePath
         P.TaskManager.Enqueue(() => !S.Ipc.VnavmeshIPC.PathfindInProgress());
         P.TaskManager.Enqueue(() =>
         {
-            DuoLog.Information($"Pathfind begin for {plotNum + 1} from aetheryte {Svc.Data.GetExcelSheet<HousingAethernet>().GetRow(info.AethernetID).PlaceName.Value.Name}");
+            DuoLog.Information($"开始计算 {plotNum + 1} 号地皮的路线，起点为 {Svc.Data.GetExcelSheet<HousingAethernet>().GetRow(info.AethernetID).PlaceName.Value.Name}");
             var task = S.Ipc.VnavmeshIPC.Pathfind(Player.Object.Position, info.Front, false);
             P.TaskManager.InsertMulti(
                 new(() => task.IsCompleted),
@@ -19,12 +19,12 @@ public static class TaskGeneratePath
                 {
                     if(!task.IsCompletedSuccessfully)
                     {
-                        DuoLog.Error($"-- Pathfind failed");
+                        DuoLog.Error($"路线计算失败");
                         return null;
                     }
                     else
                     {
-                        DuoLog.Information($"-- Success for {plotNum + 1}, distance={Utils.CalculatePathDistance([Player.Object.Position, .. task.Result])}");
+                        DuoLog.Information($"已计算 {plotNum + 1} 号地皮的路线，距离为 {Utils.CalculatePathDistance([Player.Object.Position, .. task.Result])}");
                         info.Path = [.. task.Result];
                         Utils.SaveGeneratedHousingData();
                         return true;
@@ -46,7 +46,7 @@ public static class TaskGeneratePath
                 {
                     if(!task.IsCompletedSuccessfully)
                     {
-                        DuoLog.Error($"-- Pathfind failed");
+                        DuoLog.Error($"路线计算失败");
                         return null;
                     }
                     else
@@ -55,7 +55,7 @@ public static class TaskGeneratePath
                         var distanceOld = Utils.CalculatePathDistance([.. info.Path]);
                         if(distanceNew < distanceOld)
                         {
-                            DuoLog.Warning($"-- For plot {plotNum + 1}, old distance was {distanceOld} > {distanceNew} new distance, replacing path and aetheryte from {Svc.Data.GetExcelSheet<HousingAethernet>().GetRowOrDefault(info.AethernetID)?.PlaceName.ValueNullable?.Name}, please double-check path.");
+                            DuoLog.Warning($"已将 {plotNum + 1} 号地皮的路线替换为从 {Svc.Data.GetExcelSheet<HousingAethernet>().GetRowOrDefault(info.AethernetID)?.PlaceName.ValueNullable?.Name} 出发的新路线，距离从 {distanceOld} 缩短为 {distanceNew}。请复核。");
                             info.Path = [.. task.Result];
                             info.AethernetID = aetheryte.ID;
                             Utils.SaveGeneratedHousingData();

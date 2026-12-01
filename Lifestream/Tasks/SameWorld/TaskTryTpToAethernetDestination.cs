@@ -99,7 +99,7 @@ internal static class TaskTryTpToAethernetDestination
                         {
                             if(!Utils.EnqueueTeleport(targetName, null))
                             {
-                                DuoLog.Error("Destination could not be found (2)");
+                                DuoLog.Error("找不到目的地（2）");
                                 return null;
                             }
                             return true;
@@ -107,7 +107,7 @@ internal static class TaskTryTpToAethernetDestination
                     }
                     else
                     {
-                        DuoLog.Error("Destination could not be found (3)");
+                        DuoLog.Error("找不到目的地（3）");
                         return null;
                     }
                 }
@@ -176,8 +176,8 @@ internal static class TaskTryTpToAethernetDestination
 
             if(P.ActiveAetheryte.Value.ID == 70 && C.Firmament)
             {
-                var name = "Firmament";
-                if(name.ContainsAny(StringComparison.OrdinalIgnoreCase, targetName))
+                var name = "天穹街";
+                if(name.Contains(targetName, StringComparison.OrdinalIgnoreCase) || "Firmament".Contains(targetName, StringComparison.OrdinalIgnoreCase))
                 {
                     P.TaskManager.InsertStack($"{nameof(TaskTpToAethernetDestination)}: {nameof(Enqueue)} - firmament", () =>
                     {
@@ -199,13 +199,13 @@ internal static class TaskTryTpToAethernetDestination
                 {
                     if(!Utils.EnqueueTeleport(targetName, null))
                     {
-                        DuoLog.Error("Destination could not be found");
+                        DuoLog.Error("找不到目的地");
                     }
                 });
                 return;
             }
 
-            Notify.Error($"No destination {targetName} found");
+            Notify.Error($"找不到目的地 {targetName}");
             return;
         }
     }
@@ -235,8 +235,8 @@ internal static class TaskTryTpToAethernetDestination
                 }
                 if(near.Value.ID == 70 && C.Firmament)
                 {
-                    var name = "Firmament";
-                    if(name.ContainsAny(StringComparison.OrdinalIgnoreCase, targetName))
+                    var name = "天穹街";
+                    if(name.Contains(targetName, StringComparison.OrdinalIgnoreCase) || "Firmament".Contains(targetName, StringComparison.OrdinalIgnoreCase))
                     {
                         return true;
                     }

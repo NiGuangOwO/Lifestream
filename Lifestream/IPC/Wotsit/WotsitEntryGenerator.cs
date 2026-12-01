@@ -99,7 +99,7 @@ public static class WotsitEntryGenerator
         {
             yield return new WotsitEntry
             {
-                DisplayName = "Open world select window",
+                DisplayName = "打开服务器选择窗口",
                 SearchString = "open world select window - open travel window",
                 IconId = 55,
                 Callback = () => S.Gui.SelectWorldWindow.Open(),
@@ -109,7 +109,7 @@ public static class WotsitEntryGenerator
         {
             yield return new WotsitEntry
             {
-                DisplayName = "Auto-teleport to property",
+                DisplayName = "自动传送到住宅",
                 SearchString = "auto-teleport to property",
                 IconId = 52,
                 Callback = () => TaskPropertyShortcut.Enqueue(TaskPropertyShortcut.PropertyType.Auto),
@@ -119,7 +119,7 @@ public static class WotsitEntryGenerator
         {
             yield return new WotsitEntry
             {
-                DisplayName = "Teleport to your private estate",
+                DisplayName = "传送到个人房屋",
                 SearchString = "teleport to your private estate - teleport to home",
                 IconId = 52,
                 Callback = () => TaskPropertyShortcut.Enqueue(TaskPropertyShortcut.PropertyType.Home),
@@ -129,7 +129,7 @@ public static class WotsitEntryGenerator
         {
             yield return new WotsitEntry
             {
-                DisplayName = "Teleport to your free company estate",
+                DisplayName = "传送到部队房屋",
                 SearchString = "teleport to your free company estate - teleport to fc",
                 IconId = 52,
                 Callback = () => TaskPropertyShortcut.Enqueue(TaskPropertyShortcut.PropertyType.FC),
@@ -139,7 +139,7 @@ public static class WotsitEntryGenerator
         {
             yield return new WotsitEntry
             {
-                DisplayName = "Teleport to your apartment",
+                DisplayName = "传送到公寓",
                 SearchString = "teleport to your apartment",
                 IconId = 52,
                 Callback = () => TaskPropertyShortcut.Enqueue(TaskPropertyShortcut.PropertyType.Apartment),
@@ -150,7 +150,7 @@ public static class WotsitEntryGenerator
             // TODO: each inn could be a separate entry in the future
             yield return new WotsitEntry
             {
-                DisplayName = "Teleport to an inn room",
+                DisplayName = "传送到旅馆客房",
                 SearchString = "teleport to an inn room",
                 IconId = 88,
                 Callback = () => TaskPropertyShortcut.Enqueue(TaskPropertyShortcut.PropertyType.Inn),
@@ -159,17 +159,17 @@ public static class WotsitEntryGenerator
         // TODO: each grand company could be a separate entry in the future
         if(includes.GrandCompany && Player.GrandCompany != GrandCompany.Unemployed)
         {
-            var (name, icon) = Player.GrandCompany switch
+            var (name, englishName, icon) = Player.GrandCompany switch
             {
-                GrandCompany.Maelstrom => ("Maelstrom", 60313u),
-                GrandCompany.TwinAdder => ("Twin Adder", 60306u),
-                GrandCompany.ImmortalFlames => ("Immortal Flames", 60305u),
+                GrandCompany.Maelstrom => ("黑涡团", "Maelstrom", 60313u),
+                GrandCompany.TwinAdder => ("双蛇党", "Twin Adder", 60306u),
+                GrandCompany.ImmortalFlames => ("恒辉队", "Immortal Flames", 60305u),
                 _ => throw new NotImplementedException(),
             };
             yield return new WotsitEntry
             {
-                DisplayName = "Teleport to your grand company - " + name,
-                SearchString = name + " - teleport to your grand company headquarters - teleport to gc hq",
+                DisplayName = "传送到所属军队：" + name,
+                SearchString = englishName + " - teleport to your grand company headquarters - teleport to gc hq",
                 IconId = icon,
                 Callback = () => TaskGCShortcut.Enqueue(Player.GrandCompany),
             };
@@ -178,7 +178,7 @@ public static class WotsitEntryGenerator
         {
             yield return new WotsitEntry
             {
-                DisplayName = "Teleport to a market board",
+                DisplayName = "传送到市场布告板",
                 SearchString = "teleport to a market board - teleport to mb",
                 IconId = 63,
                 Callback = () => TaskMBShortcut.Enqueue(),
@@ -189,7 +189,7 @@ public static class WotsitEntryGenerator
         {
             yield return new WotsitEntry
             {
-                DisplayName = "Teleport to your island sanctuary",
+                DisplayName = "传送到开拓无人岛",
                 SearchString = "teleport to your island sanctuary - teleport to is",
                 IconId = 23,
                 Callback = () => TaskISShortcut.Enqueue(),
@@ -252,7 +252,7 @@ public static class WotsitEntryGenerator
             var searchStr = entry.Name + (!string.IsNullOrEmpty(entry.Alias) && entry.Alias != entry.Name ? " - " + entry.Alias : "");
             yield return new WotsitEntry
             {
-                DisplayName = $"Teleport to address {entry.Name}",
+                DisplayName = $"传送到地址：{entry.Name}",
                 SearchString = searchStr,
                 IconId = 52,
                 Callback = entry.GoTo,
@@ -266,7 +266,7 @@ public static class WotsitEntryGenerator
         {
             yield return new WotsitEntry
             {
-                DisplayName = $"Run alias {alias.Alias}",
+                DisplayName = $"运行别名：{alias.Alias}",
                 SearchString = alias.Alias,
                 IconId = 55,
                 Callback = () => alias.Enqueue(),

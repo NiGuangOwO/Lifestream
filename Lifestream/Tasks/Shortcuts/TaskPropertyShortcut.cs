@@ -40,7 +40,7 @@ public static unsafe class TaskPropertyShortcut
     {
         if(P.TaskManager.IsBusy)
         {
-            DuoLog.Error($"Lifestream is busy");
+            DuoLog.Error($"Lifestream 正忙");
             return;
         }
         if(!Player.Available) return;
@@ -72,7 +72,7 @@ public static unsafe class TaskPropertyShortcut
                 }
                 else
                 {
-                    DuoLog.Error("Could not find private house");
+                    DuoLog.Error("找不到个人房屋");
                 }
             }
             else if(propertyType == PropertyType.FC)
@@ -83,7 +83,7 @@ public static unsafe class TaskPropertyShortcut
                 }
                 else
                 {
-                    DuoLog.Error("Could not find free company house");
+                    DuoLog.Error("找不到部队房屋");
                 }
             }
             else if(propertyType == PropertyType.Shared_Estate)
@@ -96,7 +96,7 @@ public static unsafe class TaskPropertyShortcut
                 }
                 else
                 {
-                    DuoLog.Error("Could not find shared estate");
+                    DuoLog.Error("找不到共享房屋");
                 }
             }
             else if(propertyType == PropertyType.Apartment)
@@ -107,7 +107,7 @@ public static unsafe class TaskPropertyShortcut
                 }
                 else
                 {
-                    DuoLog.Error("Could not find apartment");
+                    DuoLog.Error("找不到公寓");
                 }
             }
             else if(propertyType == PropertyType.Inn)
@@ -244,7 +244,7 @@ public static unsafe class TaskPropertyShortcut
             {
                 if(!Utils.IsInnUnlocked())
                 {
-                    DuoLog.Error($"Inn is not unlocked");
+                    DuoLog.Error($"尚未解锁该旅馆");
                     return null;
                 }
                 return true;
@@ -252,7 +252,7 @@ public static unsafe class TaskPropertyShortcut
             var id = innIndex == null ? GetInnTerritoryId() : InnData.Keys.ElementAt(innIndex.Value);
             if(id == 0)
             {
-                DuoLog.Error($"No suitable inn found");
+                DuoLog.Error($"找不到可用的旅馆");
                 return;
             }
             PluginLog.Debug($"Inn territory: {ExcelTerritoryHelper.GetName(id)}");

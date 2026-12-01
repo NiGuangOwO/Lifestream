@@ -54,7 +54,7 @@ public unsafe class ContextMenuManager : IDisposable
     {
         var ret = new MenuItem()
         {
-            Name = "To Home World",
+            Name = "返回原始服务器",
             Prefix = (SeIconChar)'',
             OnClicked = (args) =>
             {

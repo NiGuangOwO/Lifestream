@@ -12,11 +12,11 @@ public static class TabTravelBan
         ImGuiEx.Text(EColor.RedBright, FontAwesomeIcon.ExclamationTriangle.ToIconString());
         ImGui.PopFont();
         ImGui.SameLine();
-        ImGuiEx.TextWrapped(EColor.RedBright, "Be mindful that this function is meant to be the last chance to avoid unrecoverable mistakes. Using this function may break other plugins that rely on Lifestream. Blocking travel in a specific direction will block it only via Lifestream. You can still travel manually.");
+        ImGuiEx.TextWrapped(EColor.RedBright, "请在需要防止误传送时使用此功能。封禁指定路线仅对通过 Lifestream 发起的传送生效，也可能影响依赖 Lifestream 的其他插件。仍可在游戏内手动传送。");
 
         ImGuiEx.LineCentered(() =>
         {
-            if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "Add new entry"))
+            if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "添加条目"))
             {
                 var entry = new TravelBanInfo();
                 if(Player.Available)
@@ -30,9 +30,9 @@ public static class TabTravelBan
         if(ImGui.BeginTable("Bantable", 5, ImGuiTableFlags.RowBg | ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
         {
             ImGui.TableSetupColumn("##enabled");
-            ImGui.TableSetupColumn("Character name and world", ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableSetupColumn("Travel source");
-            ImGui.TableSetupColumn("Travel destination");
+            ImGui.TableSetupColumn("角色名及服务器", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("出发服务器");
+            ImGui.TableSetupColumn("目标服务器");
             ImGui.TableSetupColumn("##control");
 
             ImGui.TableHeadersRow();
@@ -46,7 +46,7 @@ public static class TabTravelBan
                 ImGui.TableNextColumn();
                 ImGuiEx.InputWithRightButtonsArea(() =>
                 {
-                    ImGui.InputTextWithHint("##chara", "Character name", ref entry.CharaName, 30);
+                    ImGui.InputTextWithHint("##chara", "角色名", ref entry.CharaName, 30);
                 }, () =>
                 {
                     ImGuiEx.Text("@");
@@ -57,7 +57,7 @@ public static class TabTravelBan
                 ImGui.TableNextColumn();
 
                 ImGui.SetNextItemWidth(100f.Scale());
-                if(ImGui.BeginCombo("##from", $"{entry.BannedFrom.Count} worlds", ImGuiComboFlags.HeightLarge))
+                if(ImGui.BeginCombo("##from", $"{entry.BannedFrom.Count} 个服务器", ImGuiComboFlags.HeightLarge))
                 {
                     Utils.DrawWorldSelector(entry.BannedFrom);
                     ImGui.EndCombo();
@@ -65,7 +65,7 @@ public static class TabTravelBan
                 ImGui.TableNextColumn();
 
                 ImGui.SetNextItemWidth(100f.Scale());
-                if(ImGui.BeginCombo("##to", $"{entry.BannedTo.Count} worlds", ImGuiComboFlags.HeightLarge))
+                if(ImGui.BeginCombo("##to", $"{entry.BannedTo.Count} 个服务器", ImGuiComboFlags.HeightLarge))
                 {
                     Utils.DrawWorldSelector(entry.BannedTo);
                     ImGui.EndCombo();

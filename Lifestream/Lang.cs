@@ -1,4 +1,6 @@
 ﻿using Dalamud.Utility;
+using ECommons.ExcelServices;
+using Lifestream.Data;
 using Lifestream.Enums;
 using Lumina.Excel.Sheets;
 using System.Text.RegularExpressions;
@@ -14,55 +16,58 @@ internal static class Lang
     public static readonly (string Normal, string GameFont) Digits = ("0123456789", "");
 
     public static readonly string Help = $"""
-    -- Main Travel --
+    -- 服务器与传送 --
 
-    /li → go to your home world
-    /li <world> → go to specified world
-    /li <datacenter> → go to a random world of specified data center
-    /li <aethernet> → go to specified aethernet destination
-    /li <world>, tp <location> → go to specified aetheryte destination of specified world
-    /li <world>, tp <aethernet> → go to specified aethernet destination of specified world
+    /li → 返回原始服务器
+    /li <服务器> → 前往指定服务器
+    /li <大区> → 前往指定大区中的随机服务器
+    /li <都市传送网目的地> → 前往指定的都市传送网目的地
+    /li <服务器>, tp <地点> → 前往指定服务器的以太之光
+    /li <服务器>, tp <都市传送网目的地> → 前往指定服务器的都市传送网目的地
 
-    -- Market Board --
+    -- 市场布告板 --
 
-    /li mb → go to market board
-    /li <world> mb → go to market board of specified world
+    /li mb → 前往市场布告板，别名：/li mb|market
+    /li <服务器> mb → 前往指定服务器的市场布告板
 
-    -- Estates --
+    -- 房屋 --
 
-    /li auto → go to your private estate, shared estate, FC estate or apartment, based on configured preference
-    /li shared → go to your shared estate, based on configured preference
-    /li home → go to your private estate, alias: /li home|house|private
-    /li fc → go to your FC estate, alias: /li fc|free|company|free company
-    /li apt → go to your apartment, alias: /li apt|apartment
-    /li ws → go to your FC's workshop, alias: /li ws|workshop
-    /li f <partial case-insensitive name> → teleport to friend's estate in the following order: private estate, apartment, fc.
-    /li fa <partial case-insensitive name> → teleport to friend's apartment.
-    /li fh <partial case-insensitive name> → teleport to friend's private estate.
-    /li ff <partial case-insensitive name> → teleport to friend's free company estate.
+    /li auto → 按设置的优先级前往个人房屋、共享房屋、部队房屋或公寓
+    /li shared → 前往首选的共享房屋
+    /li home → 前往个人房屋，别名：/li home|house|private
+    /li fc → 前往部队房屋，别名：/li fc|free|company|free company
+    /li apt → 前往公寓，别名：/li apt|apartment
+    /li ws → 前往部队工房，别名：/li ws|workshop
+    /li f <好友名> → 依次尝试前往好友的个人房屋、公寓或部队房屋
+    /li fa <好友名> → 前往好友的公寓
+    /li fh <好友名> → 前往好友的个人房屋
+    /li ff <好友名> → 前往好友的部队房屋
+    好友名可只输入一部分，英文字母不区分大小写。
 
-    /li <district> <ward> <plot> → go to specified plot in current world
-    /li <world> <district> <ward> <plot> → go to specified plot of specified world
-    Examples: /li lavender 1 30, /li goblet 1 30, /li mist 1 30
+    /li <住宅区> <小区> <地皮> → 前往当前服务器的指定地皮
+    /li <服务器> <住宅区> <小区> <地皮> → 前往指定服务器的地皮
+    示例：/li 薰衣草苗圃 1 30、/li 高脚孤丘 1 30、/li 海雾村 1 30
 
-    -- Grand Company --
+    -- 军队 --
 
-    /li gc → go to your grand company, alias: /li gc|hcc
-    /li gc <grandcompany> → go to specified grand company, alias: /li gc|hcc <grandcompany>
-    /li gcc → go to your grand company city's FC chest, alias: /li gc|hcc
-    /li gcc <grandcompany> → go to specified grand company city's FC chest, alias: /li gc|hcc <grandcompany>
-    Using "hc" or "hcc" instead of "gc" or "gcc" moves to you to your home world first
+    /li gc → 前往所属军队
+    /li gc <军队> → 前往指定军队
+    /li gcc → 前往所属军队所在城市的部队储物柜
+    /li gcc <军队> → 前往指定军队所在城市的部队储物柜
+    使用 hc 或 hcc 会先返回原始服务器，再执行对应操作。
 
-    -- Others --
+    -- 其他 --
 
-    /li cosmic → go to Cosmic Exploration area, alias: /li cosmic|moon|ardorum
-    /li island → go to Island Sanctuary
-    /li firmament → - go to Firmamnent
-    /li occult → Go to Occult Crescent North Horn
-    /li occult s → Go to Occult Crescent South Horn
-    /li w → open world travel window, alias: /li w|world|open|select
-    /li w <Character Name@World> → open world travel window for specified character, alias: /li w|world|open|select
-    /lifestream → open plugin configuration 
+    /li cosmic → 前往宇宙探索区域，别名：/li cosmic|moon|ardorum
+    /li island → 前往开拓无人岛，别名：/li island|is|sanctuary
+    /li firmament → 前往天穹街
+    /li occult → 前往蜃景幻界新月岛 北征之章
+    /li occult s → 前往蜃景幻界新月岛 南征之章
+    /li crucible → 前往斗兽奇弈入口
+    /li keyboard → 前往键斗广场
+    /li w → 打开服务器选择窗口，别名：/li w|world|open|select|window|travel
+    /li w <角色名@服务器> → 为指定角色打开服务器选择窗口
+    /lifestream → 打开插件设置
     """;
     internal static string[] AdditionalChambersEntrance =>
     [
@@ -74,9 +79,40 @@ internal static class Lang
 
     internal static Dictionary<WorldChangeAetheryte, string> WorldChangeAetherytes = new()
     {
-        [WorldChangeAetheryte.Gridania] = "New Gridania",
-        [WorldChangeAetheryte.Uldah] = "Ul'Dah - Steps of Thal",
-        [WorldChangeAetheryte.Limsa] = "Limsa Lominsa Lower Decks (not recommended)"
+        [WorldChangeAetheryte.Gridania] = "格里达尼亚新街",
+        [WorldChangeAetheryte.Uldah] = "乌尔达哈现世回廊",
+        [WorldChangeAetheryte.Limsa] = "利姆萨·罗敏萨下层甲板（不推荐）"
+    };
+
+    internal static readonly Dictionary<HouseEnterMode, string> HouseEnterModes = new()
+    {
+        [HouseEnterMode.None] = "停在传送落点",
+        [HouseEnterMode.Walk_to_door] = "走到房屋门口",
+        [HouseEnterMode.Enter_house] = "进入房屋",
+        [HouseEnterMode.Enter_workshop] = "进入部队工房",
+    };
+
+    internal static string GetDisplayName(this HouseTeleportTarget? target) => target switch
+    {
+        HouseTeleportTarget.Private_Estate_Hall => "个人房屋",
+        HouseTeleportTarget.Free_Company_Estate_Hall => "部队房屋",
+        HouseTeleportTarget.Apartment => "公寓",
+        _ => "任意房屋",
+    };
+
+    internal static string GetDisplayName(this HouseTeleportTarget target) => ((HouseTeleportTarget?)target).GetDisplayName();
+
+    internal static string GetDisplayName(this ExcelWorldHelper.Region region) => region switch
+    {
+        ExcelWorldHelper.Region.JP => "日本",
+        ExcelWorldHelper.Region.NA => "北美",
+        ExcelWorldHelper.Region.EU => "欧洲",
+        ExcelWorldHelper.Region.OC => "大洋洲",
+        ExcelWorldHelper.Region.CN => "中国",
+        (ExcelWorldHelper.Region)6 => "韩国",
+        (ExcelWorldHelper.Region)7 => "北美云服务器",
+        (ExcelWorldHelper.Region)8 => "繁体中文地区",
+        _ => region.ToString(),
     };
 
     internal static class Symbols

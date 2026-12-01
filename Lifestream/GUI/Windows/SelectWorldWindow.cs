@@ -11,7 +11,7 @@ public class SelectWorldWindow : Window
 {
     public string? Chara;
 
-    private SelectWorldWindow() : base("Lifestream: Select World", ImGuiWindowFlags.AlwaysAutoResize)
+    private SelectWorldWindow() : base("Lifestream：选择服务器###Lifestream: Select World", ImGuiWindowFlags.AlwaysAutoResize)
     {
         EzConfigGui.WindowSystem.AddWindow(this);
     }
@@ -32,7 +32,7 @@ public class SelectWorldWindow : Window
         if(Chara != null && Chara.Contains("@"))
         {
             homeWorld = ExcelWorldHelper.Get(Chara.Split("@")[1]);
-            ImGuiEx.LineCentered("CharaInfo", () => ImGuiEx.Text(ImGuiColors.ParsedOrange, $"Relogging to {Chara} and travelling to:"));
+            ImGuiEx.LineCentered("CharaInfo", () => ImGuiEx.Text(ImGuiColors.ParsedOrange, $"重新登录为 {Chara} 并前往："));
             var b = S.Data.DataStore.BuildWorlds(homeWorld?.DataCenter.RowId ?? 0, homeWorld?.RowId ?? 0);
             worlds = b.dcWorlds.Concat(b.worlds).Select(x => ExcelWorldHelper.Get(x)).OrderBy(x => x?.Name.ToString()).ToArray();
         }
@@ -43,7 +43,7 @@ public class SelectWorldWindow : Window
         }
         if(!worlds.Any())
         {
-            ImGuiEx.Text($"No available destinations");
+            ImGuiEx.Text($"没有可用目的地");
             return;
         }
         var datacenters = worlds.Select(x => x?.Unknown0).Where(x => x != null).DistinctBy(x => x).OrderBy(x => WorldDCGroupType.Get(x.Value).Region.RowId).ToArray();

@@ -1,9 +1,9 @@
-## Key features
-- Visit another world with one command, even if on another data center
-- One-click to travel between aetherytes
-- Quickly switch between area instances
-- Use shortcuts to go to your home, fc house, apartment, grand company, market board
-- Create address books where you can store residential addresses of your friends or venues and go there at any time with one click
+## 主要功能
+- 一条命令即可前往其他服务器，支持跨界传送和超域传送
+- 一键使用都市传送网
+- 快速切换副本区
+- 通过快捷命令前往个人房屋、部队房屋、公寓、所属军队或市场布告板
+- 在地址簿中收藏好友房屋和活动场地的地址，一键前往
 
-## Optional dependencies
-- [vnavmesh](https://github.com/awgil/ffxiv_navmesh) from `https://puni.sh/api/repository/veyn` for pathing to your grand company automatically
+## 可选依赖
+- [vnavmesh](https://github.com/awgil/ffxiv_navmesh) 可从 `https://puni.sh/api/repository/veyn` 安装，用于自动寻路前往军队总部

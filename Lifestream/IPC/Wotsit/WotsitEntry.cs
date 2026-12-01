@@ -14,7 +14,7 @@ public class WotsitEntry
         var searchStr = name + (townName != null ? $" - {townName}" : "");
         return new WotsitEntry
         {
-            DisplayName = "Teleport to " + searchStr,
+            DisplayName = "传送至" + searchStr,
             SearchString = searchStr,
             IconId = 111,
             Callback = () => TaskAetheryteAethernetTeleport.Enqueue(aetheryteId, aethernetId),

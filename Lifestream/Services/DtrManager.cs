@@ -27,22 +27,21 @@ public class DtrManager : IDisposable
         Refresh();
     }
 
-    public void Refresh() => OnTerritoryChanged(Svc.ClientState.TerritoryType);
-
-    private void OnTerritoryChanged(uint obj)
+    public void Refresh()
     {
         Entry.Shown = false;
-        if(C.EnableDtrBar && S.InstanceHandler.GetInstance() > 0)
+        if(!C.EnableDtrBar) return;
+
+        var instance = S.InstanceHandler.GetInstance();
+        if(InstanceNumbers.TryGetValue(instance, out var text))
         {
-            var str = InstanceNumbers.SafeSelect((ushort)obj);
-            if(str != null)
-            {
-                Entry.Text = str;
-                Entry.Tooltip = $"You are in instance {obj}";
-                Entry.Shown = true;
-            }
+            Entry.Text = text;
+            Entry.Tooltip = $"当前位于副本区 {instance}";
+            Entry.Shown = true;
         }
     }
+
+    private void OnTerritoryChanged(uint _) => Refresh();
 
     public void Dispose()
     {

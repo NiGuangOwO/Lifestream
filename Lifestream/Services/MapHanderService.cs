@@ -212,7 +212,7 @@ public unsafe class MapHanderService : IDisposable
 
         if (activeId == targetAetheryte.ID)
         {
-            Notify.Error("You are already here!");
+            Notify.Error("已经在此处");
         }
         else
         {

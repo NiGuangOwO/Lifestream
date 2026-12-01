@@ -57,7 +57,7 @@ public class WotsitManager : IDisposable
         }
         catch(Exception e)
         {
-            DuoLog.Error($"WotsitManager: Could not handle FA.Invoke(\"{id}\") ({entry.DisplayName}): {e}");
+            DuoLog.Error($"Wotsit 调用失败：FA.Invoke(\"{id}\") ({entry.DisplayName}): {e}");
         }
     }
 
@@ -165,7 +165,7 @@ public class WotsitManager : IDisposable
 
         foreach(var entry in newEntries)
         {
-            var id = _faRegisterWithSearch!.InvokeFunc(P.Name, entry.DisplayName, $"{P.Name} {entry.SearchString}", entry.IconId);
+            var id = _faRegisterWithSearch!.InvokeFunc(P.Name, entry.DisplayName, $"{P.Name} {entry.SearchString} {entry.DisplayName}", entry.IconId);
             _registered.Add(id, entry);
             PluginLog.Debug($"WotsitManager: Invoked FA.RegisterWithSearch(\"{P.Name}\", \"{entry.DisplayName}\", \"{entry.SearchString}\", {entry.IconId}) => {id}");
         }

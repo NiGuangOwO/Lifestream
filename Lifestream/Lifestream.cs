@@ -94,7 +94,7 @@ public unsafe class Lifestream : IDalamudPlugin
             CharaSelectOverlay = new();
             EzConfigGui.WindowSystem.AddWindow(CharaSelectOverlay);
             EzCmd.Add("/lifestream", ProcessCommand, null);
-            EzCmd.Add("/li", ProcessCommand, "Return to home world. Type /lifestream and switch to \"Help\" tab for a list of built-in shortcuts.");
+            EzCmd.Add("/li", ProcessCommand, "返回原始服务器。输入 /lifestream 后打开“帮助”页可查看内置快捷命令。");
             ProperOnLogin.RegisterAvailable(() =>
             {
                 Config.CharaMap[Player.CID] = Player.NameWithWorld;
@@ -160,7 +160,7 @@ public unsafe class Lifestream : IDalamudPlugin
                 }
                 else
                 {
-                    Notify.Error("Invalid name");
+                    Notify.Error("角色名无效");
                 }
             }
             else
@@ -176,12 +176,12 @@ public unsafe class Lifestream : IDalamudPlugin
                     }
                     else
                     {
-                        Notify.Error("Lifestream is busy");
+                        Notify.Error("Lifestream 正忙");
                     }
                 }
                 else
                 {
-                    DuoLog.Error($"Could not recognize world {spl[1]}");
+                    DuoLog.Error($"无法识别服务器 {spl[1]}");
                 }
             }
         }
@@ -194,7 +194,7 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             if(args.Length != 4 || !uint.TryParse(args[2], out var a) || !uint.TryParse(args[3], out var b))
             {
-                DuoLog.Error("Invalid arguments");
+                DuoLog.Error("参数无效");
                 return;
             }
 
@@ -210,16 +210,16 @@ public unsafe class Lifestream : IDalamudPlugin
         else if(arguments == "debug WotsitManager clear")
         {
             S.Ipc.WotsitManager.TryClearWotsit();
-            Notify.Info("WotsitManager cleared, see logs for details");
+            Notify.Info("已清除 Wotsit 注册项，详情见日志");
         }
         else if(arguments == "debug WotsitManager init")
         {
             S.Ipc.WotsitManager.MaybeTryInit();
-            Notify.Info("WotsitManager reinitialized, see logs for details");
+            Notify.Info("已重新初始化 Wotsit 注册项，详情见日志");
         }
         else if(arguments == "stop")
         {
-            Notify.Info($"Discarding {TaskManager.NumQueuedTasks + (TaskManager.IsBusy ? 1 : 0)} tasks");
+            Notify.Info($"正在取消 {TaskManager.NumQueuedTasks + (TaskManager.IsBusy ? 1 : 0)} 项任务");
             TaskManager.Abort();
             followPath?.Stop();
             TabUtility.TargetWorldID = 0;
@@ -232,7 +232,7 @@ public unsafe class Lifestream : IDalamudPlugin
         {
             if(S.InstanceHandler.GetInstance() == val)
             {
-                DuoLog.Warning($"Already in instance {val}");
+                DuoLog.Warning($"已经在副本区 {val}");
             }
             else if(S.InstanceHandler.CanChangeInstance())
             {
@@ -240,17 +240,17 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             else
             {
-                DuoLog.Error($"Can't change instance now");
+                DuoLog.Error($"当前无法切换副本区");
             }
         }
         else if(arguments == "f" || arguments == "ff" || arguments == "fa" || arguments == "fh")
         {
             DuoLog.Warning($"""
 
-                /li f <partial case-insensitive friend name>
-                To apartment: /li fa <partial case-insensitive friend name>
-                To house: /li fh <partial case-insensitive friend name>
-                To free company: /li ff <partial case-insensitive friend name>
+                好友房屋：/li f <好友名>
+                好友公寓：/li fa <好友名>
+                好友的个人房屋：/li fh <好友名>
+                好友的部队房屋：/li ff <好友名>
                 """);
         }
         else if(arguments.StartsWith("f "))
@@ -320,7 +320,7 @@ public unsafe class Lifestream : IDalamudPlugin
             if(innNum != null && !innNum.Value.InRange(0, TaskPropertyShortcut.InnData.Count))
             {
                 var num = 1;
-                DuoLog.Warning($"Invalid inn index. Valid inns are: \n{TaskPropertyShortcut.InnData.Select(s => $"{num++} - {Utils.GetInnNameFromTerritory(s.Key)}").Print("\n")}");
+                DuoLog.Warning($"旅馆编号无效。可用的旅馆：\n{TaskPropertyShortcut.InnData.Select(s => $"{num++} - {Utils.GetInnNameFromTerritory(s.Key)}").Print("\n")}");
             }
             else
             {
@@ -339,15 +339,15 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             else
             {
-                if(arglist[1].EqualsIgnoreCaseAny(GrandCompany.TwinAdder.ToString(), "Twin Adder", "Twin", "Adder", "TA", "A", "serpent"))
+                if(arglist[1].EqualsIgnoreCaseAny(GrandCompany.TwinAdder.ToString(), "Twin Adder", "Twin", "Adder", "TA", "A", "serpent", "双蛇党"))
                 {
                     TaskGCShortcut.Enqueue(GrandCompany.TwinAdder, isChest, returnHome, fcgc);
                 }
-                else if(arglist[1].EqualsIgnoreCaseAny(GrandCompany.Maelstrom.ToString(), "Mael", "S", "M", "storm", "strom"))
+                else if(arglist[1].EqualsIgnoreCaseAny(GrandCompany.Maelstrom.ToString(), "Mael", "S", "M", "storm", "strom", "黑涡团"))
                 {
                     TaskGCShortcut.Enqueue(GrandCompany.Maelstrom, isChest, returnHome, fcgc);
                 }
-                else if(arglist[1].EqualsIgnoreCaseAny(GrandCompany.ImmortalFlames.ToString(), "Immortal Flames", "Immortal", "Flames", "IF", "F", "flame"))
+                else if(arglist[1].EqualsIgnoreCaseAny(GrandCompany.ImmortalFlames.ToString(), "Immortal Flames", "Immortal", "Flames", "IF", "F", "flame", "恒辉队"))
                 {
                     TaskGCShortcut.Enqueue(GrandCompany.ImmortalFlames, isChest, returnHome, fcgc);
                 }
@@ -357,7 +357,7 @@ public unsafe class Lifestream : IDalamudPlugin
                 }
                 else
                 {
-                    DuoLog.Error($"Could not parse input: {arglist[1]}");
+                    DuoLog.Error($"无法识别军队：{arglist[1]}");
                 }
             }
         }
@@ -379,7 +379,7 @@ public unsafe class Lifestream : IDalamudPlugin
                 if(S.Data.DataStore.IslandNPCs.TryGetFirst(x => x.Value.Any(y => y.Contains(name, StringComparison.OrdinalIgnoreCase)), out var npc))
                     TaskISShortcut.Enqueue(npc.Key);
                 else
-                    DuoLog.Error($"Could not parse input: {name}");
+                    DuoLog.Error($"无法找到岛屿目的地：{name}");
             }
         }
         else if(arguments.EqualsIgnoreCaseAny("cosmic", "ardorum", "moon"))
@@ -395,7 +395,7 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             else
             {
-                Notify.Error("Lifestream is busy");
+                Notify.Error("Lifestream 正忙");
             }
         }
         else if(arguments.EqualsIgnoreCase("occult"))
@@ -406,7 +406,7 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             else
             {
-                Notify.Error("Lifestream is busy");
+                Notify.Error("Lifestream 正忙");
             }
         }
         else if(arguments.EqualsIgnoreCase("occult s"))
@@ -417,10 +417,10 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             else
             {
-                Notify.Error("Lifestream is busy");
+                Notify.Error("Lifestream 正忙");
             }
         }
-        else if(arguments.EqualsIgnoreCase("Firmament"))
+        else if(arguments.EqualsIgnoreCaseAny("Firmament", "天穹街"))
         {
             if(!Utils.IsBusy())
             {
@@ -428,7 +428,7 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             else
             {
-                Notify.Error("Lifestream is busy");
+                Notify.Error("Lifestream 正忙");
             }
         }
         else if(arguments.EqualsIgnoreCase("crucible"))
@@ -439,7 +439,7 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             else
             {
-                Notify.Error("Lifestream is busy");
+                Notify.Error("Lifestream 正忙");
             }
         }
         else if(arguments.EqualsIgnoreCase("keyboard"))
@@ -450,7 +450,7 @@ public unsafe class Lifestream : IDalamudPlugin
             }
             else
             {
-                Notify.Error("Lifestream is busy");
+                Notify.Error("Lifestream 正忙");
             }
         }
         else if(arguments.StartsWithAny(StringComparison.OrdinalIgnoreCase, "tp"))
@@ -458,7 +458,7 @@ public unsafe class Lifestream : IDalamudPlugin
             var destination = primary[(primary.IndexOf("tp") + 2)..].Trim();
             if(destination == null || destination == "")
             {
-                DuoLog.Error($"Please type something");
+                DuoLog.Error($"请输入传送目的地");
             }
             else
             {
@@ -473,12 +473,12 @@ public unsafe class Lifestream : IDalamudPlugin
         }
         else if(Utils.TryParseAddressBookEntry(arguments, out var entry))
         {
-            ChatPrinter.Green($"[Lifestream] Address parsed: {entry.GetAddressString()}");
+            ChatPrinter.Green($"[Lifestream] 已识别地址：{entry.GetAddressString()}");
             entry.GoTo();
         }
         else if(Utils.TryParseWard(arguments, out var wardEntry, out var aetheryte))
         {
-            ChatPrinter.Green($"[Lifestream] Ward address parsed: {wardEntry.GetAddressStringWard()}");
+            ChatPrinter.Green($"[Lifestream] 已识别小区地址：{wardEntry.GetAddressStringWard()}");
             wardEntry.GoToWard(aetheryte);
         }
         else
@@ -530,7 +530,7 @@ public unsafe class Lifestream : IDalamudPlugin
                 }
                 else if(Utils.TryGetWorldFromDataCenter(primary, out var world, out var dc))
                 {
-                    Utils.DisplayInfo($"Random world from {Svc.Data.GetExcelSheet<WorldDCGroupType>().GetRow(dc).Name}: {world}");
+                    Utils.DisplayInfo($"{Svc.Data.GetExcelSheet<WorldDCGroupType>().GetRow(dc).Name} 随机选中的服务器：{world}");
                     TPAndChangeWorld(world, Player.Object.CurrentWorld.ValueNullable?.DataCenter.RowId != dc, gateway: gateway);
                 }
                 else
@@ -562,35 +562,35 @@ public unsafe class Lifestream : IDalamudPlugin
             {
                 if(isDcTransfer && !C.AllowDcTransfer)
                 {
-                    Notify.Error($"Data center transfers are not enabled in the configuration.");
+                    Notify.Error($"请先在设置中启用超域传送。");
                     return;
                 }
                 if(TaskManager.IsBusy)
                 {
-                    Notify.Error("Another task is in progress");
+                    Notify.Error("已有任务正在执行");
                     return;
                 }
             }
             if(!Player.Available)
             {
-                Notify.Error("No player");
+                Notify.Error("角色尚未登录");
                 return;
             }
             if(destinationWorld == Player.CurrentWorld)
             {
-                Notify.Error("Already in this world");
+                Notify.Error("已经在此服务器");
                 return;
             }
             /*if(ActionManager.Instance()->GetActionStatus(ActionType.Spell, 5) != 0)
             {
-                Notify.Error("You are unable to teleport at this time");
+                Notify.Error("当前无法传送");
                 return;
             }*/
             if(Svc.Party.Length > 1 && !C.LeavePartyBeforeWorldChange && !C.LeavePartyBeforeWorldChange)
             {
-                Notify.Warning("You must disband party in order to switch worlds");
+                Notify.Warning("跨界传送前需要离开小队");
             }
-            Utils.DisplayInfo($"Destination: {destinationWorld}");
+            Utils.DisplayInfo($"目的地：{destinationWorld}");
             if(isDcTransfer)
             {
                 var type = DCVType.Unknown;
@@ -659,7 +659,7 @@ public unsafe class Lifestream : IDalamudPlugin
                 }
                 else
                 {
-                    DuoLog.Error($"Error - unknown data center visit type");
+                    DuoLog.Error($"无法识别超域传送类型");
                 }
                 PluginLog.Information($"Data center visit: {type}");
             }
@@ -671,7 +671,7 @@ public unsafe class Lifestream : IDalamudPlugin
                     TaskManager.EnqueueTask(new(WorldChange.LeaveAnyParty));
                 }*/
                 TaskTPAndChangeWorld.Enqueue(destinationWorld, gateway.Value.AdjustGateway(), false);
-                if(doNotify == true) TaskDesktopNotification.Enqueue($"Arrived to {destinationWorld}");
+                if(doNotify == true) TaskDesktopNotification.Enqueue($"已抵达 {destinationWorld}");
                 CharaSelectVisit.EnqueueSecondary(noSecondaryTeleport, secondaryTeleport);
             }
         }
@@ -731,7 +731,7 @@ public unsafe class Lifestream : IDalamudPlugin
                 {
                     if(EzThrottler.Throttle("WarnTerminate", 1000))
                     {
-                        DuoLog.Warning($"Arrived to {ExcelWorldHelper.GetName(TabUtility.TargetWorldID)}. Game is shutting down in {EzThrottler.GetRemainingTime("TerminateGame") / 1000} seconds. Type \"/li stop\" to cancel.");
+                        DuoLog.Warning($"已抵达 {ExcelWorldHelper.GetName(TabUtility.TargetWorldID)}。将在 {EzThrottler.GetRemainingTime("TerminateGame") / 1000} 秒后关闭游戏。输入“/li stop”可取消。");
                     }
                 }
             }

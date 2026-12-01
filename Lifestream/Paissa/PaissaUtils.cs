@@ -1,5 +1,6 @@
 ﻿using ECommons.Configuration;
 using ECommons.GameHelpers;
+using Lifestream.GUI;
 using static Lifestream.Paissa.PaissaData;
 
 namespace Lifestream.Paissa;
@@ -17,7 +18,7 @@ public class PaissaUtils
                 PluginLog.Error($"Error retrieving data: {responseData}");
                 return new PaissaResult
                 {
-                    FolderText = "Error: Unable to retrieve listings. See log for details.",
+                    FolderText = "无法获取房屋列表，详情见日志。",
                     Status = PaissaStatus.Error
                 };
             }
@@ -28,7 +29,7 @@ public class PaissaUtils
                 PluginLog.Error("Failed to deserialize PaissaResponse.");
                 return new PaissaResult
                 {
-                    FolderText = "Error: Invalid response format.",
+                    FolderText = "响应格式无效。",
                     Status = PaissaStatus.Error
                 };
             }
@@ -44,7 +45,7 @@ public class PaissaUtils
             });
             return new PaissaResult
             {
-                FolderText = "Success!",
+                FolderText = "导入成功",
                 Status = PaissaStatus.Success
             }; ;
         }
@@ -53,7 +54,7 @@ public class PaissaUtils
             PluginLog.Error($"Exception in import task: {ex.Message}");
             return new PaissaResult
             {
-                FolderText = $"Error: {ex.Message}",
+                FolderText = $"导入失败：{ex.Message}",
                 Status = PaissaStatus.Error
             };
         }
@@ -80,18 +81,19 @@ public class PaissaUtils
                     plotStr,
                     false,
                     false,
-                    $"{district.Name} Ward {wardStr} Plot {plotStr} ({GetCostString(plot.Price)})",
+                    null,
                     plot.Size,
                     plot.LottoEntries,
                     plot.PurchaseSystem
                 );
+                entry.Name = $"{TabAddressBook.ResidentialNames[entry.City]}第 {wardStr} 区 {plotStr} 号（{GetCostString(plot.Price)}）";
                 entries.Add(entry);
             }
         }
 
         PaissaAddressBookFolder folder = new()
         {
-            ExportedName = "House Listings",
+            ExportedName = "房屋列表",
             Entries = entries,
             IsDefault = false,
             GUID = Guid.NewGuid()
@@ -148,9 +150,9 @@ public class PaissaUtils
         return status switch
         {
             PaissaStatus.Idle => "",
-            PaissaStatus.Progress => "Retrieving...",
-            PaissaStatus.Success => "Success!",
-            PaissaStatus.Error => "Error!",
+            PaissaStatus.Progress => "正在获取…",
+            PaissaStatus.Success => "导入成功",
+            PaissaStatus.Error => "导入失败",
             _ => "",
         };
     }
@@ -171,25 +173,25 @@ public class PaissaUtils
     {
         return size switch
         {
-            0 => "Small",
-            1 => "Medium",
-            _ => "Large"
+            0 => "小型",
+            1 => "中型",
+            _ => "大型"
         };
     }
 
     private static string GetCostString(int cost)
     {
-        return cost.ToString("N0") + "g";
+        return cost.ToString("N0") + " 金币";
     }
 
     public static string GetAllowedTenantsStringFromPurchaseSystem(int purchaseSystem)
     {
         return purchaseSystem switch
         {
-            3 => "Free Company",
-            5 => "Individual",
-            7 => "Unrestricted",
-            _ => "N/A"
+            3 => "部队",
+            5 => "个人",
+            7 => "不限",
+            _ => "未知"
         };
     }
 }

@@ -57,55 +57,55 @@ public class AddressBookEntry
     {
         if(PropertyType == PropertyType.House)
         {
-            return $"{ExcelWorldHelper.GetName(World)}, {TabAddressBook.ResidentialNames.SafeSelect(City)}, W{Ward}, P{Plot}";
+            return $"{GetAddressStringWard()} {Plot} 号";
         }
         if(PropertyType == PropertyType.Apartment)
         {
-            return $"{ExcelWorldHelper.GetName(World)}, {TabAddressBook.ResidentialNames.SafeSelect(City)}, W{Ward}{(ApartmentSubdivision ? " subdivision" : "")}, Apartment {Apartment}";
+            return $"{GetAddressStringWard()}{(ApartmentSubdivision ? " 扩建区" : "")} 公寓 {Apartment} 号房";
         }
         return "";
     }
 
     public string GetAddressStringWard()
     {
-        return $"{ExcelWorldHelper.GetName(World)}, {TabAddressBook.ResidentialNames.SafeSelect(City)}, W{Ward}";
+        return $"{ExcelWorldHelper.GetName(World)}，{TabAddressBook.ResidentialNames.SafeSelect(City)}第 {Ward} 区";
     }
 
     public bool IsValid([NotNullWhen(false)] out string error)
     {
         if(Name == null)
         {
-            error = "Name is not a valid string";
+            error = "名称无效";
             return false;
         }
         if(!ExcelWorldHelper.GetPublicWorlds().Any(x => x.RowId == World))
         {
-            error = "World identifier is not valid";
+            error = "服务器 ID 无效";
             return false;
         }
         if(!Enum.GetValues<ResidentialAetheryteKind>().Contains(City))
         {
-            error = "Residential aetheryte is not valid";
+            error = "住宅区无效";
             return false;
         }
         if(Ward < 1 || Ward > 30)
         {
-            error = "Ward number is out of range";
+            error = "小区编号超出范围";
             return false;
         }
         if(Plot < 1 || Plot > 60)
         {
-            error = "Plot number is out of range";
+            error = "地皮编号超出范围";
             return false;
         }
         if(Apartment < 1)
         {
-            error = "Apartment number is out of range";
+            error = "公寓房号超出范围";
             return false;
         }
         if(Name == null)
         {
-            error = "Alias is not a valid string";
+            error = "别名无效";
             return false;
         }
         error = null;

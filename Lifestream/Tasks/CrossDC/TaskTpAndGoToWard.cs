@@ -186,13 +186,13 @@ public static unsafe class TaskTpAndGoToWard
                         if(target < 0 || target > 14) throw new InvalidOperationException($"Apartment number was out of range: was {target}, section {section}");
                         if(target >= reader.SectionRoomsCount)
                         {
-                            DuoLog.Error($"Could not find apartment {apartmentNum + 1} ({target} in section {section})");
+                            DuoLog.Error($"找不到公寓 {apartmentNum + 1} 号房间（第 {section} 组中的第 {target} 项）");
                             return null;
                         }
                         var roomInfo = reader.Rooms.SafeSelect(target);
                         if(roomInfo.Owner == "" || roomInfo.AccessState == 1)
                         {
-                            DuoLog.Error($"Apartment {apartmentNum + 1} is vacant, could not enter.");
+                            DuoLog.Error($"公寓 {apartmentNum + 1} 号房间空置，无法进入。");
                             return null;
                         }
                         Callback.Fire(addon, true, 0, target);
@@ -203,7 +203,7 @@ public static unsafe class TaskTpAndGoToWard
                 {
                     if(section < 0 || section >= reader.ExistingSectionsCount)
                     {
-                        DuoLog.Error($"Could not find apartment {apartmentNum + 1} (section {section} does not exist)");
+                        DuoLog.Error($"找不到公寓 {apartmentNum + 1} 号房间（第 {section} 组不存在）");
                         return null;
                     }
                     if(EzThrottler.Throttle("EnterApartmentRool", 5000))

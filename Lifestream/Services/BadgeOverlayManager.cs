@@ -50,7 +50,7 @@ public class BadgeOverlayManager : IDisposable
         InstanceBadge = new BadgeDefinition()
         {
             Id = "instance",
-            Text = "Instance",
+            Text = "副本区",
             Trigger = C.BadgeTriggerMode,
             Popout = new PopoutDefinition()
             {
@@ -60,13 +60,13 @@ public class BadgeOverlayManager : IDisposable
                 {
                     if(S.InstanceHandler.InstancesInitizliaed(out var maxInstances))
                     {
-                        if(ImGuiEx.BeginDefaultTable("popoutTableDef", ["~Name"], false))
+                        if(ImGuiEx.BeginDefaultTable("popoutTableDef", ["~名称"], false))
                         {
                             for(var i = 1; i <= Math.Min(maxInstances, 9); i++)
                             {
                                 ImGui.TableNextRow();
                                 ImGui.TableNextColumn();
-                                var name = $"Instance {TaskChangeInstance.InstanceNumbers[i]}";
+                                var name = $"副本区 {TaskChangeInstance.InstanceNumbers[i]}";
                                 var d = S.InstanceHandler.GetInstance() == i;
                                 if(ImGuiEx.Selectable($"{name}", !d, alignment: new(0.5f)))
                                 {
@@ -81,11 +81,8 @@ public class BadgeOverlayManager : IDisposable
                     else
                     {
                         ImGuiEx.Text($"""
-                        Instances available, 
-                        but not initialized.
-
-                        To initialize instances, 
-                        access aetheryte once.
+                        副本区列表尚未获取。
+                        请先与以太之光交互一次。
                         """);
                     }
                 }
@@ -99,7 +96,7 @@ public class BadgeOverlayManager : IDisposable
         WorldBadge = new BadgeDefinition()
         {
             Id = "world",
-            Text = "World",
+            Text = "跨界传送",
             Trigger = C.BadgeTriggerMode,
             Popout = new PopoutDefinition()
             {
@@ -143,7 +140,7 @@ public class BadgeOverlayManager : IDisposable
                                     {
                                         TaskRemoveAfkStatus.Enqueue();
                                         TaskChangeWorld.Enqueue(worldName);
-                                        TaskDesktopNotification.Enqueue($"Arrived to {worldName}");
+                                        TaskDesktopNotification.Enqueue($"已抵达 {worldName}");
                                         if(C.WorldVisitTPToAethernet && !C.WorldVisitTPTarget.IsNullOrEmpty() && !C.WorldVisitTPOnlyCmd)
                                         {
                                             P.TaskManager.Enqueue(() => Player.Interactable);
@@ -168,7 +165,7 @@ public class BadgeOverlayManager : IDisposable
         AethernetBadge = new BadgeDefinition()
         {
             Id = "aethernet",
-            Text = "Aethernet",
+            Text = "都市传送网",
             Trigger = C.BadgeTriggerMode,
             Popout = new PopoutDefinition()
             {
@@ -185,7 +182,7 @@ public class BadgeOverlayManager : IDisposable
         CosmicPlanetBadge = new BadgeDefinition()
         {
             Id = "cosmicplanet",
-            Text = "Planet",
+            Text = "探索目的地",
             Trigger = C.BadgeTriggerMode,
             Popout = new PopoutDefinition()
             {
@@ -202,7 +199,7 @@ public class BadgeOverlayManager : IDisposable
         WardBadge = new BadgeDefinition()
         {
             Id = "ward",
-            Text = "Housing",
+            Text = "住宅区",
             Trigger = C.BadgeTriggerMode,
             Popout = new PopoutDefinition()
             {
@@ -271,7 +268,7 @@ public class BadgeOverlayManager : IDisposable
                         foreach(var datacenter in regionDefinition.Value.OrderBy(v => v.Key.Name.ToString()))
                         {
                             var worlds = datacenter.Value.OrderBy(v => v.Key.Name.ToString());
-                            ctx.Selectable($" {regionDefinition.Key} - {datacenter.Key.Name}", () => new PopoutDefinition()
+                            ctx.Selectable($" {regionDefinition.Key.GetDisplayName()} - {datacenter.Key.Name}", () => new PopoutDefinition()
                             {
                                 GetFont = () => Font,
                                 Draw = child =>
@@ -285,7 +282,7 @@ public class BadgeOverlayManager : IDisposable
                                             MinWidth = C.OverlayMinWidth,
                                             Draw = child =>
                                             {
-                                                if(ImGuiEx.BeginDefaultTable("ctable", ["~Chara name", "Control"], false))
+                                                if(ImGuiEx.BeginDefaultTable("ctable", ["~角色名", "操作"], false))
                                                 {
                                                     foreach(var chara in charas)
                                                     {
@@ -357,7 +354,7 @@ public class BadgeOverlayManager : IDisposable
 
         if(S.Data.ResidentialAethernet.IsInResidentialZone())
         {
-            if(ImGuiEx.BeginDefaultTable("popoutTableDef", ["Name", "Name2"], false, extraFlags: ImGuiTableFlags.SizingStretchSame))
+            if(ImGuiEx.BeginDefaultTable("popoutTableDef", ["名称", "目的地"], false, extraFlags: ImGuiTableFlags.SizingStretchSame))
             {
                 var zinfo = S.Data.ResidentialAethernet.ZoneInfo[P.Territory];
                 var normal = zinfo.Aetherytes.Where(x => !x.IsSubdivision).OrderByDescending(x => C.Favorites.Contains(x.ID)).ToArray();
@@ -401,7 +398,7 @@ public class BadgeOverlayManager : IDisposable
         }
         else if(S.Data.CustomAethernet.ZoneInfo.TryGetValue(P.Territory, out var zinfo))
         {
-            if(ImGuiEx.BeginDefaultTable("popoutTableDef", ["~Name"], false))
+            if(ImGuiEx.BeginDefaultTable("popoutTableDef", ["~名称"], false))
             {
                 foreach(var x in zinfo.Aetherytes.OrderByDescending(x => C.Favorites.Contains(x.ID)))
                 {
@@ -424,7 +421,7 @@ public class BadgeOverlayManager : IDisposable
         }
         else if(P.ActiveAetheryte != null)
         {
-            if(ImGuiEx.BeginDefaultTable("popoutTableDef", ["~Name"], false))
+            if(ImGuiEx.BeginDefaultTable("popoutTableDef", ["~名称"], false))
             {
                 var master = Utils.GetMaster();
                 if(!C.Hidden.Contains(master.ID))
@@ -462,7 +459,7 @@ public class BadgeOverlayManager : IDisposable
                 if(P.ActiveAetheryte?.ID == 70 && C.Firmament)
                 {
                     ImGui.TableNextColumn();
-                    var name = "Firmament";
+                    var name = "天穹街";
                     if(ImGuiEx.Selectable($"{name}", alignment: new(0.5f)))
                     {
                         TaskRemoveAfkStatus.Enqueue();

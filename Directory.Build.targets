@@ -1,0 +1,8 @@
+<Project>
+    <!-- Compile the Chinese versions of the UI sources that ship with this plugin. -->
+    <ItemGroup>
+        <LocalizedDependencySource Include="$(MSBuildThisFileDirectory)LocalizedDependencies/$(MSBuildProjectName)/**/*.cs" />
+        <Compile Remove="@(LocalizedDependencySource->'%(RecursiveDir)%(Filename)%(Extension)')" />
+        <Compile Include="@(LocalizedDependencySource)" Link="%(LocalizedDependencySource.RecursiveDir)%(LocalizedDependencySource.Filename)%(LocalizedDependencySource.Extension)" />
+    </ItemGroup>
+</Project>

@@ -52,11 +52,11 @@ internal static unsafe class UIDebug
     {
         ImGuiEx.EzTabBar("debug",
             InternalLog.ImGuiTab(),
-            ("Data editor", Editor, null, true),
-            ("Housing data", Housing, null, true),
-            ("AtkReader", Reader, null, true),
-            ("Debug", Debug, null, true),
-            ("Multipath", TabMultipath.Draw, null, true)
+            ("数据编辑器", Editor, null, true),
+            ("住宅区数据", Housing, null, true),
+            ("游戏界面读取", Reader, null, true),
+            ("调试", Debug, null, true),
+            ("多地图路线", TabMultipath.Draw, null, true)
             );
     }
 
@@ -79,9 +79,9 @@ internal static unsafe class UIDebug
     {
         if(CurrentPath != null)
         {
-            if(ImGui.Begin($"Lifestream Edit Path"))
+            if(ImGui.Begin($"Lifestream 路线编辑###Lifestream Edit Path"))
             {
-                if(ImGui.Button("Finish"))
+                if(ImGui.Button("完成"))
                 {
                     Svc.Framework.RunOnFrameworkThread(() =>
                     {
@@ -96,13 +96,13 @@ internal static unsafe class UIDebug
             }
             ImGui.End();
         }
-        if(ImGui.Button("Load from config folder"))
+        if(ImGui.Button("从配置文件夹加载"))
         {
             var d = EzConfig.LoadConfiguration<HousingData>("GeneratedHousingData.json", true);
             if(d != null) S.Data.ResidentialAethernet.HousingData = d;
         }
         var data = S.Data.ResidentialAethernet.HousingData.Data;
-        if(ImGui.CollapsingHeader("Autotest"))
+        if(ImGui.CollapsingHeader("自动测试"))
         {
             if(DoAutotest)
             {
@@ -114,21 +114,21 @@ internal static unsafe class UIDebug
                 {
                     if(AutotestPlot >= 60)
                     {
-                        DuoLog.Information("Autotest complete");
+                        DuoLog.Information("自动测试完成");
                         DoAutotest = false;
                     }
                     else if(EzThrottler.Throttle("Autotest"))
                     {
                         AutotestPlot++;
-                        DuoLog.Information($"Now going to plot {AutotestPlot}");
+                        DuoLog.Information($"正在前往 {AutotestPlot} 号地皮");
                         TaskTpAndGoToWard.Enqueue(Player.CurrentWorld, AutotestKind, AutotestWard, AutotestPlot - 1, false, false);
                     }
                 }
             }
-            ImGui.Checkbox("Autotest active", ref DoAutotest);
-            ImGuiEx.EnumCombo("Autotest aetheryte", ref AutotestKind);
-            ImGui.InputInt("Autotest ward", ref AutotestWard);
-            ImGui.InputInt("Autotest current plot", ref AutotestPlot);
+            ImGui.Checkbox("启用自动测试", ref DoAutotest);
+            Utils.ResidentialAetheryteEnumSelector("测试住宅区", ref AutotestKind);
+            ImGui.InputInt("测试小区", ref AutotestWard);
+            ImGui.InputInt("当前测试地皮", ref AutotestPlot);
             if(DoAutotest && EzThrottler.Throttle("StuckAutocheck", 1000))
             {
                 if(P.FollowPath.Waypoints.Count > 0)
@@ -139,10 +139,10 @@ internal static unsafe class UIDebug
                         StuckRecords.RemoveAll(x => Environment.TickCount64 - x > 10000);
                         if(StuckRecords.Count > 1)
                         {
-                            DuoLog.Information($"Stuck at {AutotestPlot} - {AutotestKind}");
+                            DuoLog.Information($"卡在 {AutotestPlot} 号地皮，住宅区：{TabAddressBook.ResidentialNames[AutotestKind]}");
                             DoAutotest = false;
                             P.FollowPath.Stop();
-                            Utils.TryNotify("Stuck");
+                            Utils.TryNotify("角色移动卡住");
                         }
                     }
                     LastPosition = Player.Position;
@@ -155,11 +155,11 @@ internal static unsafe class UIDebug
         }
         if(data.TryGetValue(P.Territory, out var plots))
         {
-            if(ImGui.CollapsingHeader("Control"))
+            if(ImGui.CollapsingHeader("操作"))
             {
-                ImGui.Checkbox($"Show pathes", ref ShowPathes);
+                ImGui.Checkbox($"显示路线", ref ShowPathes);
                 ImGui.SameLine();
-                ImGui.Checkbox("Show first point", ref ShowFirstPoint);
+                ImGui.Checkbox("显示首个路径点", ref ShowFirstPoint);
                 if(ShowPathes)
                 {
                     var aetheryte = S.Data.ResidentialAethernet.ActiveAetheryte ?? S.Data.ResidentialAethernet.GetFromIGameObject(Svc.Targets.Target);
@@ -176,16 +176,16 @@ internal static unsafe class UIDebug
                 }
                 var curPlot = HousingManager.Instance()->GetCurrentPlot();
                 if(curPlot != -1) LastPlot = curPlot;
-                ImGuiEx.Text($"Plot: {curPlot + 1}");
+                ImGuiEx.Text($"地皮：{curPlot + 1}");
                 ImGui.SetNextItemWidth(150f.Scale());
-                ImGui.InputInt($"Resize", ref Resize);
+                ImGui.InputInt($"新长度", ref Resize);
                 ImGui.SameLine();
-                if(ImGui.Button("Resize arrays"))
+                if(ImGui.Button("调整数组长度"))
                 {
                     while(plots.Count > Resize) plots.RemoveAt(plots.Count - 1);
                     while(plots.Count < Resize) plots.Add(new());
                 }
-                if(ImGui.Button("Begin path calculation"))
+                if(ImGui.Button("开始计算路线"))
                 {
                     Chat.ExecuteCommand("/clearlog");
                     var aetheryte = S.Data.ResidentialAethernet.ActiveAetheryte ?? S.Data.ResidentialAethernet.GetFromIGameObject(Svc.Targets.Target);
@@ -211,10 +211,10 @@ internal static unsafe class UIDebug
                                 TaskGeneratePath.EnqueueValidate(i, x, aetheryte.Value);
                             }
                         }
-                        P.TaskManager.Enqueue(() => P.NotificationMasterApi.DisplayTrayNotification("Path Completed"));
+                        P.TaskManager.Enqueue(() => P.NotificationMasterApi.DisplayTrayNotification("路线计算完成"));
                     }
                 }
-                if(ImGui.Button($"For plot {LastPlot + 1}"))
+                if(ImGui.Button($"选择 {LastPlot + 1} 号地皮"))
                 {
                     doCurPlot = true;
                 }
@@ -225,24 +225,24 @@ internal static unsafe class UIDebug
                 var index = i;
                 var plot = plots[i];
                 entries.Add(
-                    new("Num", () => ImGuiEx.Text($"{index + 1}")),
-                    new("Front", () => ImGuiEx.Text($"{plot.Front}")),
-                    new("Aethernet", () => ImGuiEx.Text($"{Svc.Data.GetExcelSheet<HousingAethernet>().GetRowOrDefault(plot.AethernetID)?.PlaceName.ValueNullable?.Name ?? plot.AethernetID.ToString()}")),
-                    new("Edit", () =>
+                    new("编号", () => ImGuiEx.Text($"{index + 1}")),
+                    new("入口", () => ImGuiEx.Text($"{plot.Front}")),
+                    new("简易以太之光", () => ImGuiEx.Text($"{Svc.Data.GetExcelSheet<HousingAethernet>().GetRowOrDefault(plot.AethernetID)?.PlaceName.ValueNullable?.Name ?? plot.AethernetID.ToString()}")),
+                    new("编辑", () =>
                     {
-                        if(ImGui.Button($"Edit{index + 1}"))
+                        if(ImGui.Button($"编辑 {index + 1} 号"))
                         {
                             CurrentPath = plots[index].Path;
                         }
                     }),
-                    new("Action", () =>
+                    new("操作", () =>
                     {
-                        if(ImGui.Button($"Set{index + 1}") || (doCurPlot && index == LastPlot))
+                        if(ImGui.Button($"设置 {index + 1} 号") || (doCurPlot && index == LastPlot))
                         {
                             LastPlot = -1;
                             doCurPlot = false;
                             Chat.ExecuteCommand("/clearlog");
-                            DuoLog.Information($"For plot {index + 1}");
+                            DuoLog.Information($"地皮：{index + 1}");
                             plot.Front = Player.Object.Position;
                             var candidates = Svc.Objects.Where(x => x.DataId.EqualsAny(Utils.AethernetShards) && Vector3.Distance(plot.Front, x.Position) < 100f && S.Data.ResidentialAethernet.GetFromIGameObject(x) != null);
                             Task.Run(() =>
@@ -251,13 +251,13 @@ internal static unsafe class UIDebug
                                 var currentAetheryte = -1;
                                 foreach(var x in candidates)
                                 {
-                                    DuoLog.Information($"Candidate: {S.Data.ResidentialAethernet.GetFromIGameObject(x).Value.Name}");
+                                    DuoLog.Information($"候选点：{S.Data.ResidentialAethernet.GetFromIGameObject(x).Value.Name}");
                                     var path = S.Ipc.VnavmeshIPC.Pathfind(plot.Front, x.Position, false);
                                     path.Wait();
                                     if(path.Result != null)
                                     {
                                         var distance = Utils.CalculatePathDistance([.. path.Result]);
-                                        DuoLog.Information($"-- Distance: {distance} - best: {distance < currentDistance}");
+                                        DuoLog.Information($"距离：{distance}，是否更近：{distance < currentDistance}");
                                         if(distance < currentDistance)
                                         {
                                             currentDistance = distance;
@@ -266,7 +266,7 @@ internal static unsafe class UIDebug
                                     }
                                     else
                                     {
-                                        DuoLog.Information($"-- Failed to calculate distance");
+                                        DuoLog.Information($"距离计算失败");
                                     }
                                 }
                                 Svc.Framework.RunOnFrameworkThread(() =>
@@ -277,9 +277,9 @@ internal static unsafe class UIDebug
                             });
                         }
                     }),
-                    new("Path", () =>
+                    new("路线", () =>
                     {
-                        ImGuiEx.Text($"Points: {plot.Path.Count}, Distance: {Utils.CalculatePathDistance([Player.Object.Position, .. plot.Path])}");
+                        ImGuiEx.Text($"路径点：{plot.Path.Count}，距离：{Utils.CalculatePathDistance([Player.Object.Position, .. plot.Path])}");
                         if(ImGui.IsItemHovered())
                         {
                             S.Ipc.SplatoonManager.RenderPath(plot.Path);
@@ -295,7 +295,7 @@ internal static unsafe class UIDebug
         }
         else
         {
-            if(ImGui.Button($"Create data for {ExcelTerritoryHelper.GetName(P.Territory)}"))
+            if(ImGui.Button($"为 {ExcelTerritoryHelper.GetName(P.Territory)} 创建数据"))
             {
                 data[P.Territory] = [];
             }
@@ -308,8 +308,8 @@ internal static unsafe class UIDebug
             if(TryGetAddonByName<AtkUnitBase>("LobbyDKTWorldList", out var addon) && IsAddonReady(addon))
             {
                 var r = new ReaderLobbyDKTWorldList(addon);
-                ImGuiEx.Text($"Source: {r.Source}");
-                ImGuiEx.Text($"Destination: {r.Destination}");
+                ImGuiEx.Text($"来源：{r.Source}");
+                ImGuiEx.Text($"目的地：{r.Destination}");
                 foreach(var dc in r.Regions)
                 {
                     ImGuiEx.Text($"  {dc.RegionTitle}");
@@ -350,38 +350,38 @@ internal static unsafe class UIDebug
 
     private static void Debug()
     {
-        if(ImGui.CollapsingHeader("Cosmic"))
+        if(ImGui.CollapsingHeader("宇宙探索"))
         {
             ref var sel = ref Ref<CosmicPlanet>.Get("cosmic");
-            ImGuiEx.EnumCombo("planet", ref sel);
-            if(ImGui.Button("Select"))
+            ImGuiEx.EnumCombo("探索目的地", ref sel, TaskTravelToPlanet.Names);
+            if(ImGui.Button("选择"))
             {
                 TaskTravelToPlanet.SelectPlanet(sel);
             }
         }
-        if(ImGui.CollapsingHeader("Housing teleport"))
+        if(ImGui.CollapsingHeader("房屋传送"))
         {
             if(TryGetAddonByName<AtkUnitBase>("TeleportHousingFriend", out var addon) && addon->IsReady())
             {
-                if(ImGui.Button("FC")) Callback.Fire(addon, true, 0);
-                if(ImGui.Button("Private")) Callback.Fire(addon, true, 1);
-                if(ImGui.Button("Apartment")) Callback.Fire(addon, true, 2);
+                if(ImGui.Button("部队房屋")) Callback.Fire(addon, true, 0);
+                if(ImGui.Button("个人房屋")) Callback.Fire(addon, true, 1);
+                if(ImGui.Button("公寓")) Callback.Fire(addon, true, 2);
             }
             if(Svc.Targets.Target is IPlayerCharacter pc)
             {
-                if(ImGui.Button("Open estate teleport"))
+                if(ImGui.Button("打开房屋传送"))
                 {
                     AgentFriendlist.Instance()->OpenFriendEstateTeleportation(pc.Struct()->ContentId);
                 }
             }
             foreach(var x in InfoProxyFriendList.Instance()->CharDataSpan)
             {
-                if(ImGui.Button($"Open for {x.NameString}@{ExcelWorldHelper.GetName(x.HomeWorld)}"))
+                if(ImGui.Button($"打开 {x.NameString}@{ExcelWorldHelper.GetName(x.HomeWorld)} 的菜单"))
                 {
                     AgentFriendlist.Instance()->OpenFriendEstateTeleportation(x.ContentId);
                 }
                 ImGui.SameLine();
-                if(ImGui.Button($"Enqueue for {x.NameString}@{ExcelWorldHelper.GetName(x.HomeWorld)}"))
+                if(ImGui.Button($"将 {x.NameString}@{ExcelWorldHelper.GetName(x.HomeWorld)} 的传送加入队列"))
                 {
                     TaskThroughFriendTeleport.Enqueue(x.NameString, x.ContentId, true, null);
                 }
@@ -390,28 +390,28 @@ internal static unsafe class UIDebug
         if(ImGui.CollapsingHeader("7.5"))
         {
             ImGuiEx.Text($"""
-                Available {Player.Available}
-                CastActionId {Player.Object.CastInfo.ActionId}
-                IsOccupied {IsOccupied()}
-                IsTargetable {Player.Object.IsTargetable}
-                BattleChara->CastInfo.ActionId {Player.BattleChara->CastInfo.ActionId}
-                StatusId: {Player.Object.StatusList.Select(x => x.StatusId).Print()}
-                GetStatusManager: {(nint)Player.Character->GetStatusManager():X}
-                IsCasting: {Player.Object.IsCasting()}
-                IsCasting2: {Player.Object.IsCasting(5, ActionType.Action)}
-                GetCastInfo: {(nint)Player.Character->GetCastInfo()}
-                GetCastInfo: {MemoryHelper.ReadRaw((nint)Player.Character->GetCastInfo(), sizeof(CastInfo)).ToHexString()}
-                ActionId: {(nint)Player.Character->GetCastInfo()->ActionId}
-                ActionType: {(nint)Player.Character->GetCastInfo()->ActionType}
+                角色可用：{Player.Available}
+                咏唱技能 ID：{Player.Object.CastInfo.ActionId}
+                角色正忙：{IsOccupied()}
+                可选为目标：{Player.Object.IsTargetable}
+                战斗角色咏唱技能 ID：{Player.BattleChara->CastInfo.ActionId}
+                状态 ID：{Player.Object.StatusList.Select(x => x.StatusId).Print()}
+                状态管理器地址：{(nint)Player.Character->GetStatusManager():X}
+                正在咏唱：{Player.Object.IsCasting()}
+                正在咏唱（技能 ID 5）：{Player.Object.IsCasting(5, ActionType.Action)}
+                咏唱信息地址：{(nint)Player.Character->GetCastInfo()}
+                咏唱信息原始数据：{MemoryHelper.ReadRaw((nint)Player.Character->GetCastInfo(), sizeof(CastInfo)).ToHexString()}
+                技能 ID：{(nint)Player.Character->GetCastInfo()->ActionId}
+                技能类型：{(nint)Player.Character->GetCastInfo()->ActionType}
                 """);
         }
-        if(ImGui.CollapsingHeader("Address book ipc test"))
+        if(ImGui.CollapsingHeader("地址簿 IPC 测试"))
         {
-            if(ImGui.CollapsingHeader("Addresses"))
+            if(ImGui.CollapsingHeader("地址"))
             {
                 ImGuiEx.Text($"{ECommonsIPC.Lifestream.GetAddressBookEntries()?.Print("\n")}");
             }
-            if(ImGui.CollapsingHeader("Addresses with folders"))
+            if(ImGui.CollapsingHeader("按文件夹查看地址"))
             {
                 foreach(var x in ECommonsIPC.Lifestream.GetAddressBookEntriesWithFolders())
                 {
@@ -425,14 +425,14 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.CollapsingHeader("World test"))
+        if(ImGui.CollapsingHeader("服务器测试"))
         {
             try
             {
                 if(Player.Available)
                 {
-                    ImGuiEx.TextCopy($"DC: {Player.Object.CurrentWorld.Value.DataCenter.RowId}");
-                    ImGuiEx.TextCopy($"Worlds: {Svc.Data.GetExcelSheet<World>().Where(x => x.DataCenter.RowId == Player.Object.CurrentWorld.Value.DataCenter.RowId).Select(x => x.RowId).Print()}");
+                    ImGuiEx.TextCopy($"大区 ID：{Player.Object.CurrentWorld.Value.DataCenter.RowId}");
+                    ImGuiEx.TextCopy($"服务器 ID：{Svc.Data.GetExcelSheet<World>().Where(x => x.DataCenter.RowId == Player.Object.CurrentWorld.Value.DataCenter.RowId).Select(x => x.RowId).Print()}");
                     foreach(var x in Svc.Data.GetExcelSheet<World>())
                     {
                         if(x.DataCenter.RowId == Player.Object.CurrentWorld.Value.DataCenter.RowId)
@@ -441,7 +441,7 @@ internal static unsafe class UIDebug
                         }
                     }
                 }
-                ImGuiEx.Text($"Public worlds:");
+                ImGuiEx.Text($"公开服务器");
                 ImGuiEx.Text(Lumina.Excel.Sheets.World.Values.Where(x => x.IsPublic()).Select(x => $"{x.RowId} {x.Name} {x.Region} {x.UserType}").Print("\n"));
             }
             catch(Exception e)
@@ -449,38 +449,38 @@ internal static unsafe class UIDebug
                 ImGuiEx.TextWrapped(e.ToStringFull());
             }
         }
-        if(ImGui.CollapsingHeader("Image test"))
+        if(ImGui.CollapsingHeader("图像测试"))
         {
             if(ThreadLoadImageHandler.TryGetTextureWrap("https://github.com/FFXIV-CombatReborn/RotationSolverReborn/blob/main/Images/Logo.png?raw=true", out var tex))
             {
                 ImGui.Image(tex.Handle, new(-1));
             }
         }
-        if(ImGui.CollapsingHeader("IPC test - travel from chara select screen"))
+        if(ImGui.CollapsingHeader("IPC 测试：从角色选择界面发起传送"))
         {
             ref var name = ref Ref<string>.Get("name");
             ref var world = ref Ref<string>.Get("world");
             ref var dest = ref Ref<string>.Get("dest");
             ref var nologin = ref Ref<bool>.Get("nologin");
-            ImGui.InputText("Chara name", ref name, 100);
-            ImGui.InputText("Chara world", ref world, 100);
-            ImGui.InputText("Destination", ref dest, 100);
-            ImGui.Checkbox("No login", ref nologin);
-            ImGuiEx.Text($"CanInitiateTravelFromCharaSelectList: {S.Ipc.IPCProvider.CanInitiateTravelFromCharaSelectList()}");
-            ImGuiEx.Text($"CanAutoLogin: {S.Ipc.IPCProvider.CanAutoLogin()}");
-            if(ImGui.Button("ConnectAndOpenCharaSelect")) DuoLog.Information($"{S.Ipc.IPCProvider.ConnectAndOpenCharaSelect(name, world)}");
-            if(ImGui.Button("InitiateTravelFromCharaSelectScreen")) DuoLog.Information($"{S.Ipc.IPCProvider.InitiateTravelFromCharaSelectScreen(name, world, dest, nologin)}");
-            if(ImGui.Button("ConnectAndTravel")) DuoLog.Information($"{S.Ipc.IPCProvider.ConnectAndTravel(name, world, dest, nologin)}");
-            if(ImGui.Button("ConnectAndLogin")) DuoLog.Information($"{S.Ipc.IPCProvider.ConnectAndLogin(name, world)}");
-            if(ImGui.Button("InitiateLoginFromCharaSelectScreen")) DuoLog.Information($"{S.Ipc.IPCProvider.InitiateLoginFromCharaSelectScreen(name, world)}");
+            ImGui.InputText("角色名", ref name, 100);
+            ImGui.InputText("角色所在服务器", ref world, 100);
+            ImGui.InputText("目的地", ref dest, 100);
+            ImGui.Checkbox("传送后停留在角色选择界面", ref nologin);
+            ImGuiEx.Text($"能否从角色列表发起传送：{S.Ipc.IPCProvider.CanInitiateTravelFromCharaSelectList()}");
+            ImGuiEx.Text($"能否自动登录：{S.Ipc.IPCProvider.CanAutoLogin()}");
+            if(ImGui.Button("连接并打开角色选择界面")) DuoLog.Information($"{S.Ipc.IPCProvider.ConnectAndOpenCharaSelect(name, world)}");
+            if(ImGui.Button("从角色选择界面发起传送")) DuoLog.Information($"{S.Ipc.IPCProvider.InitiateTravelFromCharaSelectScreen(name, world, dest, nologin)}");
+            if(ImGui.Button("连接并传送")) DuoLog.Information($"{S.Ipc.IPCProvider.ConnectAndTravel(name, world, dest, nologin)}");
+            if(ImGui.Button("连接并登录")) DuoLog.Information($"{S.Ipc.IPCProvider.ConnectAndLogin(name, world)}");
+            if(ImGui.Button("从角色选择界面登录")) DuoLog.Information($"{S.Ipc.IPCProvider.InitiateLoginFromCharaSelectScreen(name, world)}");
         }
-        if(ImGui.CollapsingHeader("ApproachConditionIsMet"))
+        if(ImGui.CollapsingHeader("接近条件"))
         {
-            ImGuiEx.Text($"ApproachConditionIsMet: {Utils.ApproachConditionIsMet()}");
-            ImGuiEx.Text($"IsAetheryte: {P.ActiveAetheryte?.IsAetheryte}");
-            ImGuiEx.Text($"GetReachableAetheryte: {Utils.GetReachableAetheryte(x => x.IsAetheryte())}");
+            ImGuiEx.Text($"满足接近条件：{Utils.ApproachConditionIsMet()}");
+            ImGuiEx.Text($"是否为以太之光：{P.ActiveAetheryte?.IsAetheryte}");
+            ImGuiEx.Text($"可到达的以太之光：{Utils.GetReachableAetheryte(x => x.IsAetheryte())}");
         }
-        if(ImGui.CollapsingHeader("S.Data.DataStore.Aetherytes"))
+        if(ImGui.CollapsingHeader("以太之光缓存（本地与英文）"))
         {
             foreach(var x in S.Data.DataStore.Aetherytes)
             {
@@ -490,38 +490,38 @@ internal static unsafe class UIDebug
                 ImGui.Unindent();
             }
         }
-        if(ImGui.CollapsingHeader("Agent Map debug"))
+        if(ImGui.CollapsingHeader("地图坐标调试"))
         {
             if(TryGetAddonByName<AddonAreaMap>("AreaMap", out var addon))
             {
-                ImGuiEx.Text($"{addon->HoveredCoords} - press ctrl to copy");
+                ImGuiEx.Text($"{addon->HoveredCoords}（按 Ctrl 复制）");
                 if(ImGuiEx.Ctrl && EzThrottler.Throttle("Copy") && !CSFramework.Instance()->WindowInactive)
                 {
                     Copy($", new({addon->HoveredCoords.X}f, {addon->HoveredCoords.Y}f)");
                 }
             }
         }
-        if(ImGui.CollapsingHeader("IPC debug"))
+        if(ImGui.CollapsingHeader("传送 IPC 调试"))
         {
             ref var id = ref Ref<int>.Get("aetheryteId");
-            ImGui.InputInt("aetheryte id", ref id);
-            if(ImGui.Button("AethernetTeleportById")) DuoLog.Information($"{S.Ipc.IPCProvider.AethernetTeleportById((uint)id)}");
-            if(ImGui.Button("HousingAethernetTeleportById")) DuoLog.Information($"{S.Ipc.IPCProvider.HousingAethernetTeleportById((uint)id)}");
-            if(ImGui.Button("AethernetTeleportByPlaceNameId")) DuoLog.Information($"{S.Ipc.IPCProvider.AethernetTeleportByPlaceNameId((uint)id)}");
-            if(ImGui.Button("AethernetTeleportToFirmament")) DuoLog.Information($"{S.Ipc.IPCProvider.AethernetTeleportToFirmament()}");
-            if(ImGui.Button("GetActiveAetheryte")) DuoLog.Information($"{S.Ipc.IPCProvider.GetActiveAetheryte()}");
-            if(ImGui.Button("GetActiveResidentialAetheryte")) DuoLog.Information($"{S.Ipc.IPCProvider.GetActiveResidentialAetheryte()}");
+            ImGui.InputInt("传送点 ID", ref id);
+            if(ImGui.Button("按 ID 使用都市传送网")) DuoLog.Information($"{S.Ipc.IPCProvider.AethernetTeleportById((uint)id)}");
+            if(ImGui.Button("按 ID 传送到简易以太之光")) DuoLog.Information($"{S.Ipc.IPCProvider.HousingAethernetTeleportById((uint)id)}");
+            if(ImGui.Button("按地名 ID 使用都市传送网")) DuoLog.Information($"{S.Ipc.IPCProvider.AethernetTeleportByPlaceNameId((uint)id)}");
+            if(ImGui.Button("传送到天穹街")) DuoLog.Information($"{S.Ipc.IPCProvider.AethernetTeleportToFirmament()}");
+            if(ImGui.Button("读取当前以太之光")) DuoLog.Information($"{S.Ipc.IPCProvider.GetActiveAetheryte()}");
+            if(ImGui.Button("读取当前简易以太之光")) DuoLog.Information($"{S.Ipc.IPCProvider.GetActiveResidentialAetheryte()}");
         }
-        ImGuiEx.Text($"Active aetheryte: {P.ActiveAetheryte}");
-        if(ImGui.CollapsingHeader("Chat"))
+        ImGuiEx.Text($"当前以太之光：{P.ActiveAetheryte}");
+        if(ImGui.CollapsingHeader("聊天"))
         {
-            if(ImGui.Button("Send message (echo)")) Chat.ExecuteCommand($"/e Test test test {Random.Shared.Next()}");
-            if(ImGui.Button("Send message (current channel)")) Chat.SendMessage($"Password: {Random.Shared.Next()}");
-            if(ImGui.Button("Use sprint")) Chat.ExecuteAction(3);
-            if(ImGui.Button("Use jump")) Chat.ExecuteGeneralAction(2);
+            if(ImGui.Button("发送回显消息")) Chat.ExecuteCommand($"/e 测试消息 {Random.Shared.Next()}");
+            if(ImGui.Button("发送到当前频道")) Chat.SendMessage($"测试编号：{Random.Shared.Next()}");
+            if(ImGui.Button("使用冲刺")) Chat.ExecuteAction(3);
+            if(ImGui.Button("跳跃")) Chat.ExecuteGeneralAction(2);
             try
             {
-                if(ImGui.Button("Try invalid string")) Chat.ExecuteCommand("/e \u000012345");
+                if(ImGui.Button("测试无效字符串")) Chat.ExecuteCommand("/e \u000012345");
             }
             catch(Exception e)
             {
@@ -530,11 +530,11 @@ internal static unsafe class UIDebug
         }
         ImGui.Text(Utils.ParseSheetPattern("<Addon:10:Text>", false));
         ImGui.Text(Utils.ParseSheetPattern("<Addon:10:RowId>", false));
-        if(ImGui.CollapsingHeader("DawnStory"))
+        if(ImGui.CollapsingHeader("剧情辅助器"))
         {
             if(TryGetAddonMaster<AddonMaster.DawnStory>(out var m) && m.IsAddonReady)
             {
-                ImGuiEx.Text($"Cnt: {m.Reader.EntryCount}");
+                ImGuiEx.Text($"条目数：{m.Reader.EntryCount}");
                 foreach(var x in m.Entries)
                 {
                     ImGuiEx.Text($"{x.Name} / {x.ReaderEntryName.Level} / {x.ReaderEntry.Callback} / {x.Index}");
@@ -545,24 +545,24 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.CollapsingHeader("ReaderLobbyDKTWorldList"))
+        if(ImGui.CollapsingHeader("超域传送服务器列表"))
         {
             if(TryGetAddonByName<AtkUnitBase>("LobbyDKTWorldList", out var addon) && IsAddonReady(addon))
             {
                 var r = new ReaderLobbyDKTWorldList(addon);
                 ImGuiEx.Text($"""
-                    Source {r.Source}
-                    Destination {r.Destination}
-                    SelectedDataCenter {r.SelectedDataCenter}
+                    来源：{r.Source}
+                    目的地：{r.Destination}
+                    已选大区：{r.SelectedDataCenter}
                     """);
-                ImGuiEx.Text($"Regions:");
+                ImGuiEx.Text($"区域");
                 ImGui.Indent();
                 foreach(var region in r.Regions)
                 {
                     ImGuiEx.Text($"""
                         {region.RegionTitle}
                         """);
-                    ImGuiEx.Text("DataCenters");
+                    ImGuiEx.Text("大区");
                     foreach(var dc in region.DataCenters)
                     {
                         ImGui.Indent();
@@ -573,17 +573,17 @@ internal static unsafe class UIDebug
                     }
                 }
                 ImGui.Separator();
-                ImGuiEx.Text($"Worlds: {r.GetNumWorlds()}");
+                ImGuiEx.Text($"服务器数：{r.GetNumWorlds()}");
                 ImGui.Indent();
                 foreach(var x in r.Worlds)
                 {
-                    ImGuiEx.Text($"{x.WorldName}, active={x.IsAvailable}");
+                    ImGuiEx.Text($"{x.WorldName}，可用：{x.IsAvailable}");
                 }
                 ImGui.Unindent();
                 ImGui.Unindent();
             }
         }
-        if(ImGui.CollapsingHeader("Context"))
+        if(ImGui.CollapsingHeader("右键菜单"))
         {
             if(TryGetAddonMaster<AddonMaster.ContextMenu>(out var m))
             {
@@ -593,7 +593,7 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.CollapsingHeader("CharaSelect"))
+        if(ImGui.CollapsingHeader("角色选择"))
         {
             if(TryGetAddonMaster<AddonMaster._CharaSelectListMenu>(out var m))
             {
@@ -603,9 +603,9 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.CollapsingHeader("Custom aethernet"))
+        if(ImGui.CollapsingHeader("自定义传送网"))
         {
-            if(ImGui.Button("Copy target") && Svc.Targets.Target != null)
+            if(ImGui.Button("复制当前目标") && Svc.Targets.Target != null)
             {
                 var pname = TerritoryInfo.Instance()->AreaPlaceNameId;
                 var pname2 = TerritoryInfo.Instance()->SubAreaPlaceNameId;
@@ -615,26 +615,26 @@ internal static unsafe class UIDebug
                     new(new({Svc.Targets.Target.Position.X:F1}f, {Svc.Targets.Target.Position.Z:F1}f), {P.Territory}, GetPlaceName({pname}), Base), //{Svc.Data.GetExcelSheet<PlaceName>().GetRowOrDefault(pname)?.Name.GetText()} ({placeNames.Select(x => x.RowId).Print()}), {Svc.Data.GetExcelSheet<PlaceName>().GetRowOrDefault(pname2)?.Name.GetText()} ({placeNames2.Select(x => x.RowId).Print()}), 
                     """);
             }
-            ImGuiEx.Text($"Active: {S.Data.CustomAethernet.ActiveAetheryte}");
-            ImGuiEx.Text($"Valid: {Utils.GetValidAetheryte()}");
-            if(Utils.GetValidAetheryte() != null) ImGuiEx.Text($"FromIGameObject: {S.Data.CustomAethernet.GetFromIGameObject(Utils.GetValidAetheryte())}");
+            ImGuiEx.Text($"当前传送点：{S.Data.CustomAethernet.ActiveAetheryte}");
+            ImGuiEx.Text($"有效传送点：{Utils.GetValidAetheryte()}");
+            if(Utils.GetValidAetheryte() != null) ImGuiEx.Text($"从游戏对象读取传送点：{S.Data.CustomAethernet.GetFromIGameObject(Utils.GetValidAetheryte())}");
         }
-        if(ImGui.Button("Get file list")) Utils.ReadClipboardFiles();
-        if(ImGui.Button("Open PF self"))
+        if(ImGui.Button("读取文件列表")) Utils.ReadClipboardFiles();
+        if(ImGui.Button("打开自己的招募信息"))
         {
             S.Memory.OpenPartyFinderInfoDetour(AgentModule.Instance()->GetAgentByInternalId(AgentId.LookingForGroup), Player.CID);
         }
-        if(ImGui.CollapsingHeader("Lobby2"))
+        if(ImGui.CollapsingHeader("登录大厅（Lobby2）"))
         {
             if(TryGetAddonMaster<AddonMaster._CharaSelectListMenu>(out var m))
             {
                 foreach(var x in m.Characters)
                 {
-                    ImGuiEx.Text($"{x.Name} is at {ExcelWorldHelper.GetName(x.Entry->CurrentWorldId)}/{x.IsVisitingAnotherDC}/{x.Entry->LoginFlags}");
+                    ImGuiEx.Text($"{x.Name} 位于 {ExcelWorldHelper.GetName(x.Entry->CurrentWorldId)} / {x.IsVisitingAnotherDC} / {x.Entry->LoginFlags}");
                 }
             }
         }
-        if(ImGui.CollapsingHeader("Curcular movelemt"))
+        if(ImGui.CollapsingHeader("沿弧线移动"))
         {
             ImGuiEx.Text($"{MathHelper.IsPointPerpendicularToLineSegment(Player.Position.ToVector2(), new(-135f, -85f), new(-125.000f, -80f))}");
             ImGuiEx.Text($"{MathHelper.FindClosestPointOnLine(Player.Position.ToVector2(), new(-135f, -85f), new(-125.000f, -80f))}");
@@ -648,7 +648,7 @@ internal static unsafe class UIDebug
             ref var lim1 = ref Ref<float>.Get("lim1");
             ref var lim2 = ref Ref<float>.Get("lim2");
             ref var auto = ref Ref<bool>.Get("autocalc");
-            if(ImGui.Button("Import"))
+            if(ImGui.Button("导入"))
             {
                 try
                 {
@@ -665,33 +665,33 @@ internal static unsafe class UIDebug
                     e.LogDuo();
                 }
             }
-            if(ImGui.Button("Set target")) target = Svc.Targets.Target?.Position ?? default;
+            if(ImGui.Button("设置目标点")) target = Svc.Targets.Target?.Position ?? default;
             ImGui.SameLine();
             ImGuiEx.Text($"{target}");
-            if(ImGui.Button("Set exit")) exit = Player.Position;
+            if(ImGui.Button("设置出口点")) exit = Player.Position;
             ImGui.SameLine();
             ImGuiEx.Text($"{exit}");
-            ImGui.InputFloat("Precision", ref prec);
-            ImGui.InputInt("Tolerance", ref tol);
-            ImGui.InputFloat("Limit1", ref lim1);
-            ImGui.InputFloat("Limit2", ref lim2);
-            if(ImGui.Button("Calculate") || (auto && EzThrottler.Throttle("AutoRec", 100)))
+            ImGui.InputFloat("精度", ref prec);
+            ImGui.InputInt("容差", ref tol);
+            ImGui.InputFloat("下限", ref lim1);
+            ImGui.InputFloat("上限", ref lim2);
+            if(ImGui.Button("计算") || (auto && EzThrottler.Throttle("AutoRec", 100)))
             {
                 (float, float)? lmt = lim2 > lim1 ? (lim1, lim2) : null;
                 list = MathHelper.CalculateCircularMovement(target, Player.Position, exit, out listList, prec, tol, lmt);
             }
             ImGui.SameLine();
-            ImGui.Checkbox("AutoCalc", ref auto);
+            ImGui.Checkbox("自动计算", ref auto);
             if(list != null)
             {
-                ImGuiEx.Text($"List: {list.Print()}");
+                ImGuiEx.Text($"列表：{list.Print()}");
                 S.Ipc.SplatoonManager.RenderPath(list, false, true);
             }
             if(listList != null)
             {
                 foreach(var x in listList)
                 {
-                    ImGuiEx.Text($"Candidate: {x.Print()}");
+                    ImGuiEx.Text($"候选点：{x.Print()}");
                     if(ImGui.IsItemHovered())
                     {
                         S.Ipc.SplatoonManager.RenderPath(x, false, true);
@@ -699,7 +699,7 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.CollapsingHeader("CharaSelectListMenu"))
+        if(ImGui.CollapsingHeader("角色选择菜单"))
         {
             var list = RaptureAtkUnitManager.Instance()->FocusedUnitsList;
             foreach(var x in list.Entries)
@@ -707,17 +707,17 @@ internal static unsafe class UIDebug
                 if(x.Value == null) continue;
                 ImGuiEx.Text($"{x.Value->NameString}");
             }
-            { if(TryGetAddonMaster<AddonMaster._CharaSelectListMenu>(out var m)) ImGuiEx.Text($"Selected chara: {m.Characters.FirstOrDefault(x => x.IsSelected)?.Name}"); }
+            { if(TryGetAddonMaster<AddonMaster._CharaSelectListMenu>(out var m)) ImGuiEx.Text($"已选角色：{m.Characters.FirstOrDefault(x => x.IsSelected)?.Name}"); }
         }
-        ImGui.Checkbox("DisableHousePathData", ref P.DisableHousePathData);
-        if(ImGui.CollapsingHeader("HUD"))
+        ImGui.Checkbox("禁用房屋路线数据", ref P.DisableHousePathData);
+        if(ImGui.CollapsingHeader("界面标记（HUD）"))
         {
             var hud = AgentHUD.Instance();
             for(var i = 0; i < hud->MapMarkers.Count; i++)
             {
                 var marker = hud->MapMarkers[i];
                 var pos = new Vector3(marker.Position.X, marker.Position.Y, marker.Position.Z);
-                ImGuiEx.Text($"Marker {marker.IconId}, pos: {pos:F1}, distance: {Vector3.Distance(Player.Position, pos):f1}");
+                ImGuiEx.Text($"标记 {marker.IconId}，位置：{pos:F1}，距离：{Vector3.Distance(Player.Position, pos):f1}");
                 if(ThreadLoadImageHandler.TryGetIconTextureWrap(marker.IconId, false, out var w))
                 {
                     ImGui.SameLine();
@@ -727,21 +727,21 @@ internal static unsafe class UIDebug
         }
         var data = Svc.Data.GetExcelSheet<Addon>().GetRow(195);
         var text = data.Text.GetText();
-        if(ImGui.Button("Lumina"))
+        if(ImGui.Button("Lumina 文本"))
         {
             /*foreach(var x in data.Text.Payloads)
             {
                 PluginLog.Information($"Payload {x.PayloadType}, text: {x.ToString()}");
             }*/
         }
-        if(ImGui.Button("Dalamud"))
+        if(ImGui.Button("Dalamud 文本"))
         {
             foreach(var x in data.Text.ToDalamudString().Payloads)
             {
                 PluginLog.Information($"Payload {x.Type}, text: {x.ToString()}");
             }
         }
-        if(ImGui.Button("YesNo"))
+        if(ImGui.Button("是非确认窗口"))
         {
             if(TryGetAddonByName<AddonSelectYesno>("SelectYesno", out var addon))
             {
@@ -752,9 +752,9 @@ internal static unsafe class UIDebug
             }
         }
         ImGui.InputText("##copyaddon", ref text, 300);
-        if(ImGui.CollapsingHeader("Misc"))
+        if(ImGui.CollapsingHeader("其他"))
         {
-            if(ImGui.Button("Switch"))
+            if(ImGui.Button("切换"))
             {
                 bool Do()
                 {
@@ -774,75 +774,75 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.CollapsingHeader("Instance"))
+        if(ImGui.CollapsingHeader("副本区"))
         {
             ImGuiEx.Text($"""
-                Max instances: {*S.Memory.MaxInstances}
-                Initialized: {S.InstanceHandler.InstancesInitizliaed(out var maxInstances)} {maxInstances}
-                GetInstance: {S.InstanceHandler.GetInstance()}
-                DrawConditions: {S.Gui.Overlay.DrawConditions()}
+                副本区上限：{*S.Memory.MaxInstances}
+                已初始化及上限：{S.InstanceHandler.InstancesInitizliaed(out var maxInstances)} {maxInstances}
+                当前副本区：{S.InstanceHandler.GetInstance()}
+                显示条件：{S.Gui.Overlay.DrawConditions()}
                 """);
-            if(ImGui.Button("instance data reset")) C.PublicInstances.Clear();
-            if(ImGui.Button("game version reset")) C.GameVersion = "";
+            if(ImGui.Button("重置副本区数据")) C.PublicInstances.Clear();
+            if(ImGui.Button("重置游戏版本")) C.GameVersion = "";
         }
-        ImGuiEx.Text($"Player interactable: {Player.Interactable}");
-        ImGuiEx.Text($"Is moving: {AgentMap.Instance()->IsPlayerMoving}");
-        ImGuiEx.Text($"IsOccupied: {IsOccupied()}");
-        ImGuiEx.Text($"Casting: {Player.Object?.IsCasting}");
-        if(ImGui.CollapsingHeader("Data test"))
+        ImGuiEx.Text($"角色可操作：{Player.Interactable}");
+        ImGuiEx.Text($"正在移动：{AgentMap.Instance()->IsPlayerMoving}");
+        ImGuiEx.Text($"角色正忙：{IsOccupied()}");
+        ImGuiEx.Text($"正在咏唱：{Player.Object?.IsCasting}");
+        if(ImGui.CollapsingHeader("数据测试"))
         {
             foreach(var x in S.Data.DataStore.Aetherytes)
             {
                 ImGuiEx.Text($"""
-                    Key:
-                        Name: {x.Key.Name}
-                        ID: {x.Key.ID}
-                        Pos: {x.Key.Position}
-                        Group: {x.Key.Group}
-                        Territory: {ExcelTerritoryHelper.GetName(x.Key.TerritoryType, true)}
-                    Value:
-                        Cnt: {x.Value.Count}
+                    主传送点
+                        名称：{x.Key.Name}
+                        ID：{x.Key.ID}
+                        坐标：{x.Key.Position}
+                        组别：{x.Key.Group}
+                        地图：{ExcelTerritoryHelper.GetName(x.Key.TerritoryType, true)}
+                    关联传送点
+                        数量：{x.Value.Count}
                     """);
                 foreach(var z in x.Value)
                 {
                     ImGui.Indent();
                     ImGuiEx.Text($"""
-                        Name: {z.Name}
-                        ID: {z.ID}
-                        Pos: {z.Position}
-                        Group: {z.Group}
-                        Territory: {ExcelTerritoryHelper.GetName(z.TerritoryType, true)}
+                        名称：{z.Name}
+                        ID：{z.ID}
+                        坐标：{z.Position}
+                        组别：{z.Group}
+                        地图：{ExcelTerritoryHelper.GetName(z.TerritoryType, true)}
                         """);
                     ImGui.Unindent();
                 }
             }
         }
-        if(ImGui.CollapsingHeader("Lobby test"))
+        if(ImGui.CollapsingHeader("登录大厅测试"))
         {
-            ImGui.InputText("Chara name", ref CharaName, 100);
+            ImGui.InputText("角色名", ref CharaName, 100);
             WorldSelector.Instance.Draw(ref WorldSel);
-            if(ImGui.Button("Select"))
+            if(ImGui.Button("选择"))
             {
                 DCChange.SelectCharacter(CharaName, (uint)WorldSel);
             }
-            if(ImGui.Button("Context"))
+            if(ImGui.Button("打开右键菜单"))
             {
                 DCChange.OpenContextMenuForChara(CharaName, (uint)WorldSel, (uint)WorldSel);
             }
             var agent = AgentLobby.Instance();
-            ImGuiEx.Text($"Active: {agent->IsAgentActive()}");
+            ImGuiEx.Text($"已启用：{agent->IsAgentActive()}");
             for(var i = 0; i < agent->LobbyData.CharaSelectEntries.Count; i++)
             {
                 var c = agent->LobbyData.CharaSelectEntries[i].Value;
-                ImGuiEx.Text($"Locked: {agent->TemporaryLocked}");
+                ImGuiEx.Text($"已锁定：{agent->TemporaryLocked}");
                 ImGuiEx.Text($"{i}: {c->Name.Read()}/{c->HomeWorldName.Read()}");
             }
         }
-        if(ImGui.CollapsingHeader("Addon test"))
+        if(ImGui.CollapsingHeader("游戏窗口测试"))
         {
             if(TryGetAddonByName<AddonSelectString>("SelectString", out var addon))
             {
-                ImGuiEx.Text($"Entries: {addon->PopupMenu.PopupMenu.EntryCount}");
+                ImGuiEx.Text($"条目数：{addon->PopupMenu.PopupMenu.EntryCount}");
                 foreach(var entry in new AddonMaster.SelectString(addon).Entries)
                 {
                     ImGuiEx.Text($"{entry.Text}");
@@ -853,35 +853,35 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.Button("Refresh color"))
+        if(ImGui.Button("刷新颜色"))
         {
             DalamudReflector.GetService("Dalamud.Plugin.Ipc.Internal.DataShare").GetFoP<System.Collections.IDictionary>("caches").Remove("ECommonsPatreonBannerRandomColor");
             ((System.Collections.IDictionary)typeof(EzSharedData).GetFieldPropertyUnion("Cache", ReflectionHelper.AllFlags).GetValue(null)).Remove("ECommonsPatreonBannerRandomColor");
         }
-        if(ImGui.CollapsingHeader("Render"))
+        if(ImGui.CollapsingHeader("渲染"))
         {
 
-            if(ImGui.Button("Save")) Svc.Data.GetFile("ui/uld/Teleport_hr1.tex").SaveFile("d:\\file.tex");
+            if(ImGui.Button("保存")) Svc.Data.GetFile("ui/uld/Teleport_hr1.tex").SaveFile("d:\\file.tex");
         }
-        if(ImGui.CollapsingHeader("Housing manager"))
+        if(ImGui.CollapsingHeader("房屋管理器"))
         {
             var h = HousingManager.Instance();
             if(h == null)
             {
-                ImGuiEx.Text("null");
+                ImGuiEx.Text("无数据");
             }
             else
             {
-                ImGuiEx.Text($"Ward: {h->GetCurrentWard()}");
-                ImGuiEx.Text($"Plot: {h->GetCurrentPlot()}");
-                ImGuiEx.Text($"Division: {h->GetCurrentDivision()}");
+                ImGuiEx.Text($"小区：{h->GetCurrentWard()}");
+                ImGuiEx.Text($"地皮：{h->GetCurrentPlot()}");
+                ImGuiEx.Text($"分区类型：{h->GetCurrentDivision()}");
             }
         }
-        if(ImGui.CollapsingHeader("Path"))
+        if(ImGui.CollapsingHeader("路线"))
         {
-            if(ImGui.Button("Add")) DebugPath.Add(Player.Object.Position);
+            if(ImGui.Button("添加")) DebugPath.Add(Player.Object.Position);
             //if (ImGui.Button("Go")) P.FollowPath.Waypoints.AddRange(Enumerable.Reverse(DebugPath));
-            if(ImGui.Button("Copy")) Copy($"new Vector3({Player.Object.Position.X}f, {Player.Object.Position.Y}f, {Player.Object.Position.Z}f);");
+            if(ImGui.Button("复制")) Copy($"new Vector3({Player.Object.Position.X}f, {Player.Object.Position.Y}f, {Player.Object.Position.Z}f);");
             for(var i = 0; i < DebugPath.Count; i++)
             {
                 ImGuiEx.Text($"{DebugPath[i]}");
@@ -892,23 +892,23 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.CollapsingHeader("TPW"))
+        if(ImGui.CollapsingHeader("传送到指定小区"))
         {
-            ImGui.InputText("World", ref World, 100);
-            ImGuiEx.EnumCombo("Resi", ref ResiA);
-            ImGui.InputInt("Ward", ref Ward);
-            if(ImGui.Button("Go"))
+            ImGui.InputText("服务器", ref World, 100);
+            Utils.ResidentialAetheryteEnumSelector("住宅区", ref ResiA);
+            ImGui.InputInt("小区", ref Ward);
+            if(ImGui.Button("前往"))
             {
                 TaskTpAndGoToWard.Enqueue(World, ResiA, Ward, 1, false, false);
             }
         }
-        if(ImGui.CollapsingHeader("State"))
+        if(ImGui.CollapsingHeader("状态"))
         {
-            ImGuiEx.Text($"CanUseAetheryte = {Utils.CanUseAetheryte()}");
-            ImGuiEx.Text($"ResidentialAethernet.ActiveAetheryte = {S.Data.ResidentialAethernet.ActiveAetheryte}");
-            ImGuiEx.Text($"GetValidAetheryte = {Utils.GetValidAetheryte()}");
+            ImGuiEx.Text($"以太之光可用状态：{Utils.CanUseAetheryte()}");
+            ImGuiEx.Text($"当前简易以太之光：{S.Data.ResidentialAethernet.ActiveAetheryte}");
+            ImGuiEx.Text($"有效以太之光：{Utils.GetValidAetheryte()}");
         }
-        if(ImGui.CollapsingHeader("Housing aethernet"))
+        if(ImGui.CollapsingHeader("住宅区传送网"))
         {
             foreach(var x in S.Data.ResidentialAethernet.ZoneInfo)
             {
@@ -922,58 +922,58 @@ internal static unsafe class UIDebug
                 }
             }
         }
-        if(ImGui.CollapsingHeader("DCV"))
+        if(ImGui.CollapsingHeader("超域传送"))
         {
-            if(ImGui.Button("Unlock all worlds")) UnlockAllWorlds();
-            if(ImGui.Button("Enable AtkComponentTreeList_vf31Hook hook"))
+            if(ImGui.Button("解锁全部服务器")) UnlockAllWorlds();
+            if(ImGui.Button("启用 AtkComponentTreeList_vf31Hook 钩子"))
             {
                 S.Memory.AtkComponentTreeList_vf31Hook.Enable();
             }
             {
-                if(TryGetAddonByName<AtkUnitBase>("LobbyDKTWorldList", out var addon) && ImGui.Button("Try event"))
+                if(TryGetAddonByName<AtkUnitBase>("LobbyDKTWorldList", out var addon) && ImGui.Button("测试事件"))
                 {
                     //S.Memory.ConstructEvent(addon);
-                    ImGuiEx.Text($"PTR: {(nint)(addon->UldManager.NodeList[7]->GetAsAtkComponentList() + 456):X16}");
+                    ImGuiEx.Text($"指针：{(nint)(addon->UldManager.NodeList[7]->GetAsAtkComponentList() + 456):X16}");
                 }
             }
-            if(ImGui.Button($"{nameof(DCChange.Logout)}")) PluginLog.Information($"{DCChange.Logout()}");
-            if(ImGui.Button($"{nameof(DCChange.SelectYesLogout)}")) PluginLog.Information($"{DCChange.SelectYesLogout()}");
-            if(ImGui.Button($"Enable AddonDKTWorldCheck_ReceiveEventHook")) S.Memory.AddonDKTWorldList_ReceiveEventHook.Enable();
-            if(ImGui.Button($"{nameof(DCChange.TitleScreenClickStart)}")) PluginLog.Information($"{DCChange.TitleScreenClickStart()}");
+            if(ImGui.Button($"登出")) PluginLog.Information($"{DCChange.Logout()}");
+            if(ImGui.Button($"确认登出")) PluginLog.Information($"{DCChange.SelectYesLogout()}");
+            if(ImGui.Button($"启用 AddonDKTWorldCheck_ReceiveEventHook 钩子")) S.Memory.AddonDKTWorldList_ReceiveEventHook.Enable();
+            if(ImGui.Button($"在标题画面点击开始")) PluginLog.Information($"{DCChange.TitleScreenClickStart()}");
             //if (ImGui.Button($"{nameof(DCChange.OpenContextMenuForChara)}")) PluginLog.Information($"{DCChange.OpenContextMenuForChara(str)}");
             ImGui.SameLine();
-            ImGui.InputText($"Chara name", ref str, 100);
-            if(ImGui.Button($"{nameof(DCChange.SelectVisitAnotherDC)}")) PluginLog.Information($"{DCChange.SelectVisitAnotherDC()}");
-            if(ImGui.Button($"{nameof(DCChange.SelectTargetDataCenter)}")) PluginLog.Information($"{DCChange.SelectTargetDataCenter(str2)}");
+            ImGui.InputText($"角色名", ref str, 100);
+            if(ImGui.Button($"选择超域传送")) PluginLog.Information($"{DCChange.SelectVisitAnotherDC()}");
+            if(ImGui.Button($"选择目标大区")) PluginLog.Information($"{DCChange.SelectTargetDataCenter(str2)}");
             ImGui.SameLine();
-            ImGui.InputText($"dc name", ref str2, 100);
-            if(ImGui.Button($"{nameof(DCChange.SelectTargetWorld)}")) PluginLog.Information($"{DCChange.SelectTargetWorld(str3, null)}");
+            ImGui.InputText($"大区名", ref str2, 100);
+            if(ImGui.Button($"选择目标服务器")) PluginLog.Information($"{DCChange.SelectTargetWorld(str3, null)}");
             ImGui.SameLine();
-            ImGui.InputText($"w name", ref str3, 100);
-            if(ImGui.Button($"{nameof(DCChange.ConfirmDcVisit)}")) PluginLog.Information($"{DCChange.ConfirmDcVisit()}");
-            if(ImGui.Button($"{nameof(DCChange.ConfirmDcVisit2)}")) PluginLog.Information($"{DCChange.ConfirmDcVisit2(default, default, default, default, default)}");
-            if(ImGui.Button($"{nameof(DCChange.SelectOk)}")) PluginLog.Information($"{DCChange.SelectOk()}");
-            if(ImGui.Button($"{nameof(DCChange.ConfirmDcVisitIntention)}")) PluginLog.Information($"{DCChange.ConfirmDcVisitIntention()}");
-            if(ImGui.Button($"{nameof(DCChange.SelectYesLogin)}")) PluginLog.Information($"{DCChange.SelectYesLogin()}");
-            ImGui.InputInt("Index", ref index);
-            if(ImGui.Button("Open context menu"))
+            ImGui.InputText($"服务器名", ref str3, 100);
+            if(ImGui.Button($"确认超域传送")) PluginLog.Information($"{DCChange.ConfirmDcVisit()}");
+            if(ImGui.Button($"确认超域传送（第二步）")) PluginLog.Information($"{DCChange.ConfirmDcVisit2(default, default, default, default, default)}");
+            if(ImGui.Button($"点击确定")) PluginLog.Information($"{DCChange.SelectOk()}");
+            if(ImGui.Button($"确认传送意图")) PluginLog.Information($"{DCChange.ConfirmDcVisitIntention()}");
+            if(ImGui.Button($"确认登录")) PluginLog.Information($"{DCChange.SelectYesLogin()}");
+            ImGui.InputInt("索引", ref index);
+            if(ImGui.Button("打开右键菜单"))
             {
                 if(TryGetAddonByName<AtkUnitBase>("_CharaSelectListMenu", out var addon) && IsAddonReady(addon))
                 {
                     Callback.Fire(addon, false, (int)17, (int)1, (int)index);
                 }
             }
-            ImGuiEx.TextWrapped($"Names: {Utils.GetCharacterNames().Print()}");
+            ImGuiEx.TextWrapped($"角色列表：{Utils.GetCharacterNames().Print()}");
         }
-        if(ImGui.CollapsingHeader("Throttle"))
+        if(ImGui.CollapsingHeader("节流"))
         {
             EzThrottler.ImGuiPrintDebugInfo();
             FrameThrottler.ImGuiPrintDebugInfo();
         }
         if(Svc.Targets.Target != null && Player.Available)
         {
-            ImGuiEx.Text($"v.dist: {Svc.Targets.Target.Position.Y - Player.Object.Position.Y}");
-            ImGuiEx.Text($"DTT3D: {Vector3.Distance(Svc.Targets.Target.Position, Player.Object.Position)}");
+            ImGuiEx.Text($"高度差：{Svc.Targets.Target.Position.Y - Player.Object.Position.Y}");
+            ImGuiEx.Text($"三维距离：{Vector3.Distance(Svc.Targets.Target.Position, Player.Object.Position)}");
         }
     }
 
@@ -997,7 +997,7 @@ internal static unsafe class UIDebug
     private static void Editor()
     {
         var bsize = ImGuiHelpers.GetButtonSize("A") with { X = 280 };
-        if(ImGui.Button("Save"))
+        if(ImGui.Button("保存"))
         {
             ImGui.SetClipboardText(JsonConvert.SerializeObject(S.Data.DataStore.StaticData));
             S.Data.DataStore.StaticData.SaveConfiguration(Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName, S.Data.DataStore.FileName));
@@ -1028,10 +1028,10 @@ internal static unsafe class UIDebug
                 if(Svc.Targets.Target != null)
                 {
                     ImGui.SameLine();
-                    if(ImGui.Button("Pos##" + x.Key.ID))
+                    if(ImGui.Button("设为目标位置##" + x.Key.ID))
                     {
                         S.Data.DataStore.StaticData.CustomPositions[x.Key.ID] = Svc.Targets.Target.Position;
-                        DuoLog.Information($"Written {Svc.Targets.Target.Position} for {x.Key.ID}");
+                        DuoLog.Information($"已将目标位置 {Svc.Targets.Target.Position} 写入 {x.Key.ID}");
                     }
                 }
             }
@@ -1057,16 +1057,16 @@ internal static unsafe class UIDebug
                     if(Svc.Targets.Target != null)
                     {
                         ImGui.SameLine();
-                        if(ImGui.Button("Pos##" + l.ID))
+                        if(ImGui.Button("设为目标位置##" + l.ID))
                         {
                             S.Data.DataStore.StaticData.CustomPositions[l.ID] = Svc.Targets.Target.Position;
-                            DuoLog.Information($"Written {Svc.Targets.Target.Position} for {l.ID}");
+                            DuoLog.Information($"已将目标位置 {Svc.Targets.Target.Position} 写入 {l.ID}");
                         }
                     }
                 }
             }
         }
         ImGuiEx.Text(Utils.GetAvailableAethernetDestinations().Join("\n"));
-        if(ImGui.Button($"null")) DebugAetheryte = null;
+        if(ImGui.Button($"清除选中项")) DebugAetheryte = null;
     }
 }

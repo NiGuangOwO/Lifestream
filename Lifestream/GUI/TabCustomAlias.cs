@@ -15,6 +15,30 @@ using Aetheryte = Lumina.Excel.Sheets.Aetheryte;
 namespace Lifestream.GUI;
 public static class TabCustomAlias
 {
+    private static readonly Dictionary<CustomAliasKind, string> CommandKindNames = new()
+    {
+        [CustomAliasKind.Teleport_to_Aetheryte] = "传送到以太之光",
+        [CustomAliasKind.Move_to_point] = "移动到坐标",
+        [CustomAliasKind.Navmesh_to_point] = "寻路到坐标",
+        [CustomAliasKind.Change_world] = "切换服务器",
+        [CustomAliasKind.Use_Aethernet] = "使用都市传送网",
+        [CustomAliasKind.Circular_movement] = "沿弧线移动",
+        [CustomAliasKind.Interact] = "与目标交互",
+        [CustomAliasKind.Mount_Up] = "骑乘",
+        [CustomAliasKind.Select_Yes] = "选择是",
+        [CustomAliasKind.Select_List_Option] = "选择列表选项",
+        [CustomAliasKind.Confirm_Contents_Finder] = "确认参加任务",
+        [CustomAliasKind.Wait_for_Transition] = "等待画面切换",
+        [CustomAliasKind.Return_to_Home_World] = "返回原始服务器",
+        [CustomAliasKind.Close_UI] = "关闭窗口",
+        [CustomAliasKind.Go_to_House] = "前往房屋",
+        [CustomAliasKind.Go_to_Apartment] = "前往公寓",
+        [CustomAliasKind.Use_Return] = "使用返回",
+        [CustomAliasKind.Wait] = "等待",
+        [CustomAliasKind.Use_Plugin_Command] = "执行插件命令",
+        [CustomAliasKind.Send_Message] = "发送消息",
+    };
+
     private static ImGuiEx.RealtimeDragDrop<CustomAliasCommand> DragDrop = new("CusACmd", x => x.ID);
     private static readonly Vector4[] ChainColors = [ImGuiColors.DalamudRed, ImGuiColors.ParsedOrange, ImGuiColors.DalamudYellow, ImGuiColors.ParsedGreen, ImGuiColors.TankBlue, ImGuiColors.ParsedPurple];
 
@@ -32,7 +56,7 @@ public static class TabCustomAlias
             }
             else
             {
-                ImGuiEx.TextWrapped($"To begin, select an alias you want to edit or create a new one.");
+                ImGuiEx.TextWrapped($"请选择要编辑的别名，或新建一个别名。");
             }
         }
         ImGui.EndChild();
@@ -43,12 +67,12 @@ public static class TabCustomAlias
     {
         AssignAllChainGroups(selected);
         DrawSplatoon(selected);
-        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "Add new"))
+        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "新建"))
         {
             selected.Commands.Add(new() { Territory = Player.Available ? Player.Territory : 0 });
         }
         ImGui.SameLine();
-        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Paste, "Paste"))
+        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Paste, "粘贴"))
         {
             try
             {
@@ -69,16 +93,16 @@ public static class TabCustomAlias
         if(!selected.Enabled) ImGui.BeginDisabled();
         ImGui.InputText($"##Alias", ref selected.Alias, 50);
         if(!selected.Enabled) ImGui.EndDisabled();
-        ImGuiEx.Tooltip("Enabled");
+        ImGuiEx.Tooltip("启用");
         ImGui.SameLine();
-        ImGuiEx.HelpMarker($"Will be available via \"/li {selected.Alias}\" command");
+        ImGuiEx.HelpMarker($"可通过“/li {selected.Alias}”执行");
         ImGui.SameLine();
-        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Play, "Run", enabled: !Utils.IsBusy()))
+        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Play, "运行", enabled: !Utils.IsBusy()))
         {
             selected.Enqueue();
         }
         ImGui.SameLine();
-        ImGuiEx.Text("Visualisation:");
+        ImGuiEx.Text("可视化");
         ImGuiEx.PluginAvailabilityIndicator([new("Splatoon")]);
         DragDrop.Begin();
         var cursor = ImGui.GetCursorPos();
@@ -88,7 +112,7 @@ public static class TabCustomAlias
         }
         ImGui.SetCursorPos(cursor);
         PostTableActions.Clear();
-        if(ImGuiEx.BeginDefaultTable(["Control", "~Command"], false))
+        if(ImGuiEx.BeginDefaultTable(["操作", "~命令"], false))
         {
             for(var selectedCommandIndex = 0; selectedCommandIndex < selected.Commands.Count; selectedCommandIndex++)
             {
@@ -132,7 +156,7 @@ public static class TabCustomAlias
                                 });
                             });
                         }
-                        ImGuiEx.Tooltip($"Create move command after this command with player's position and territory");
+                        ImGuiEx.Tooltip($"在此命令后添加移动命令，目标为角色当前的位置和地图");
                         ImGui.SameLine();
                     }
                     else
@@ -148,10 +172,10 @@ public static class TabCustomAlias
                     {
                         selected.Commands.Add(selectedCommand.DSFClone());
                     }
-                    ImGuiEx.Tooltip("Clone this command and put it to the end of the list");
+                    ImGuiEx.Tooltip("复制此命令并添加到列表末尾");
                 });
 
-                ImGuiEx.TreeNodeCollapsingHeader($"Command {selectedCommandIndex + 1}: {selectedCommand.Kind.ToString().Replace('_', ' ')}{GetExtraText(selectedCommand)}###{selectedCommand.ID}", () => DrawCommand(selectedCommand, selected, selectedCommandIndex), ImGuiTreeNodeFlags.CollapsingHeader);
+                ImGuiEx.TreeNodeCollapsingHeader($"命令 {selectedCommandIndex + 1}：{CommandKindNames.SafeSelect(selectedCommand.Kind, "未知命令")}{GetExtraText(selectedCommand)}###{selectedCommand.ID}", () => DrawCommand(selectedCommand, selected, selectedCommandIndex), ImGuiTreeNodeFlags.CollapsingHeader);
                 DrawSplatoon(selectedCommand, selectedCommandIndex);
             }
             ImGui.EndTable();
@@ -232,12 +256,12 @@ public static class TabCustomAlias
         if(command.Kind == CustomAliasKind.Circular_movement)
         {
             {
-                var point = S.Ipc.SplatoonManager.GetNextPoint($"{index + 1}: Circular movement");
+                var point = S.Ipc.SplatoonManager.GetNextPoint($"{index + 1}：沿弧线移动");
                 point.SetRefCoord(command.CenterPoint.ToVector3());
                 Splatoon.DisplayOnce(point);
             }
             {
-                var point = S.Ipc.SplatoonManager.GetNextPoint($"{index + 1}: Circular exit");
+                var point = S.Ipc.SplatoonManager.GetNextPoint($"{index + 1}：离开弧线");
                 point.SetRefCoord(command.CircularExitPoint);
                 Splatoon.DisplayOnce(point);
             }
@@ -252,7 +276,7 @@ public static class TabCustomAlias
         else if(command.Kind == CustomAliasKind.Move_to_point)
         {
             {
-                var point = S.Ipc.SplatoonManager.GetNextPoint($"{index + 1}: Walk to");
+                var point = S.Ipc.SplatoonManager.GetNextPoint($"{index + 1}：步行前往");
                 point.SetRefCoord(command.Point);
                 point.radius = command.Scatter;
                 point.color = EColor.RedBright.ToUint();
@@ -270,7 +294,7 @@ public static class TabCustomAlias
         }
         else if(command.Kind == CustomAliasKind.Navmesh_to_point)
         {
-            var point = S.Ipc.SplatoonManager.GetNextPoint($"{index + 1}: Navmesh to");
+            var point = S.Ipc.SplatoonManager.GetNextPoint($"{index + 1}：寻路前往");
             point.SetRefCoord(command.Point);
             Splatoon.DisplayOnce(point);
         }
@@ -283,38 +307,38 @@ public static class TabCustomAlias
     private static void DrawCommand(CustomAliasCommand command, CustomAlias selected, int index)
     {
         ImGui.PushID(command.ID);
-        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Copy, "Copy"))
+        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Copy, "复制"))
         {
             Copy(EzConfig.DefaultSerializationFactory.Serialize(command, false));
         }
         ImGui.SameLine();
-        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Trash, "Delete", ImGuiEx.Ctrl))
+        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Trash, "删除", ImGuiEx.Ctrl))
         {
             new TickScheduler(() => selected.Commands.Remove(command));
         }
-        ImGuiEx.Tooltip("Press CTRL and click");
+        ImGuiEx.Tooltip("按住 Ctrl 并点击");
 
         ImGui.SameLine();
-        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Play, "Run", enabled: !Utils.IsBusy()))
+        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Play, "运行", enabled: !Utils.IsBusy()))
         {
             selected.Enqueue(inclusiveStart: index, exclusiveEnd: index + 1);
         }
         ImGui.SameLine();
-        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.AngleDoubleDown, "Run and continue", enabled: !Utils.IsBusy()))
+        if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.AngleDoubleDown, "从此处继续运行", enabled: !Utils.IsBusy()))
         {
             selected.Enqueue(inclusiveStart: index);
         }
 
         ImGui.Separator();
         ImGui.SetNextItemWidth(150f.Scale());
-        ImGuiEx.EnumCombo("Alias kind", ref command.Kind, valuesList:[..Enum.GetValues<CustomAliasKind>().OrderBy(x => x.ToString())]);
+        ImGuiEx.EnumCombo("命令类型", ref command.Kind, names: CommandKindNames, valuesList:[..Enum.GetValues<CustomAliasKind>().OrderBy(x => x.ToString())]);
 
         if(command.Kind == CustomAliasKind.Teleport_to_Aetheryte)
         {
             ImGui.SetNextItemWidth(150f.Scale());
-            ImGuiEx.Combo("Select aetheryte to teleport to", ref command.Aetheryte, Aetherytes, names: AetherytePlaceNames);
+            ImGuiEx.Combo("选择要传送到的以太之光", ref command.Aetheryte, Aetherytes, names: AetherytePlaceNames);
             ImGui.SetNextItemWidth(60f.Scale());
-            ImGui.DragFloat("Skip teleport if already at aetheryte within this range", ref command.SkipTeleport, 0.01f);
+            ImGui.DragFloat("已在以太之光附近且距离小于此值时跳过传送", ref command.SkipTeleport, 0.01f);
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Move_to_point, CustomAliasKind.Navmesh_to_point))
@@ -325,7 +349,7 @@ public static class TabCustomAlias
             ImGui.SameLine(0, 1);
             ImGui.SetNextItemWidth(50f.Scale());
             ImGuiEx.SliderFloat($"##scatter", ref command.Scatter, 0f, 2f);
-            ImGuiEx.Tooltip("Scatter. Double-click to input manually.");
+            ImGuiEx.Tooltip("随机偏移范围。双击可手动输入。");
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Move_to_point))
@@ -336,7 +360,7 @@ public static class TabCustomAlias
         if(command.Kind.EqualsAny(CustomAliasKind.Move_to_point, CustomAliasKind.Navmesh_to_point, CustomAliasKind.Circular_movement))
         {
             ImGui.SetNextItemWidth(150f.Scale());
-            if(ImGui.BeginCombo("Restrict movement to zone", command.Territory == 0 ? "No Restriction" : ExcelTerritoryHelper.GetName(command.Territory)))
+            if(ImGui.BeginCombo("仅在指定地图移动", command.Territory == 0 ? "不限制" : ExcelTerritoryHelper.GetName(command.Territory)))
             {
                 _ = new TerritorySelector((TerritorySelector sel, uint territory) =>
                 {
@@ -354,32 +378,32 @@ public static class TabCustomAlias
             {
                 command.Territory = 0;
             }
-            ImGuiEx.Tooltip("Remove Requirement");
+            ImGuiEx.Tooltip("清除地图限制");
             ImGui.SameLine(0, 1);
             if(ImGuiEx.IconButton(FontAwesomeIcon.MapPin, enabled: Player.Available))
             {
                 command.Territory = Player.Territory;
             }
             ImGui.SameLine(0, 1);
-            ImGuiEx.Tooltip($"Set to {ExcelTerritoryHelper.GetName(Player.Territory)}");
+            ImGuiEx.Tooltip($"设为 {ExcelTerritoryHelper.GetName(Player.Territory)}");
             if(ImGuiEx.IconButton(FontAwesomeIcon.ArrowDownUpAcrossLine))
             {
                 ImGui.OpenPopup("SpreadTerritory");
             }
-            ImGuiEx.Tooltip("Copy this property to adjacent commands...");
+            ImGuiEx.Tooltip("将此设置复制到相邻命令…");
             if(ImGui.BeginPopup("SpreadTerritory"))
             {
-                ImGuiEx.Text($"Copy territory requirement:\n{ExcelTerritoryHelper.GetName(command.Territory)}");
-                ImGuiEx.TextV("Up or down until command number:");
+                ImGuiEx.Text($"复制地图限制：\n{ExcelTerritoryHelper.GetName(command.Territory)}");
+                ImGuiEx.TextV("向上或向下复制，直到指定的命令编号");
                 ImGui.SetNextItemWidth(150f.Scale());
                 ImGuiEx.FilteringInputInt("##cmdNum", out var cmdNum);
                 ImGui.SameLine();
-                if(ImGui.Button("OK"))
+                if(ImGui.Button("确定"))
                 {
                     selected.CopyTerritoryRange(index, cmdNum);
                     ImGui.CloseCurrentPopup();
                 }
-                if(ImGui.Selectable("To all the commands within this alias"))
+                if(ImGui.Selectable("复制到此别名的全部命令"))
                 {
                     selected.Commands.Each(x => x.Territory = command.Territory);
                 }
@@ -392,7 +416,7 @@ public static class TabCustomAlias
         {
             ImGui.SameLine(0, 1);
             ImGuiEx.ButtonCheckbox(FontAwesomeIcon.FastForward, ref command.UseTA, EColor.Green);
-            ImGuiEx.Tooltip("Use TextAdvance for movement. Flight settings are inherited from TextAdvance.");
+            ImGuiEx.Tooltip("通过 TextAdvance 执行移动，并沿用其飞行设置。");
             if(!command.UseTA)
             {
                 drawFlight();
@@ -403,7 +427,7 @@ public static class TabCustomAlias
         {
             if(command.ExtraPoints.Count > 0)
             {
-                ImGuiEx.Text("Extra Points:");
+                ImGuiEx.Text("备选路径点");
             }
             ImGui.Indent();
             for(var i = 0; i < command.ExtraPoints.Count; i++)
@@ -425,18 +449,18 @@ public static class TabCustomAlias
             }
             ImGui.Unindent();
 
-            if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "Add Extra Point"))
+            if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "添加备选路径点"))
             {
                 command.ExtraPoints.Add(new());
             }
-            ImGuiEx.Tooltip("Random point will be selected. Scatter will remain the same across all points.");
+            ImGuiEx.Tooltip("随机选取一个路径点。所有路径点使用相同的随机偏移范围。");
         }
 
         void drawFlight()
         {
             ImGui.SameLine(0, 1);
             ImGuiEx.ButtonCheckbox(FontAwesomeIcon.Plane, ref command.UseFlight, EColor.Green);
-            ImGuiEx.Tooltip("Fly for movement. Don't forget to use \"Mount Up\" command before. ");
+            ImGuiEx.Tooltip("飞行前请先执行“骑乘”命令。");
         }
 
         if(command.Kind == CustomAliasKind.Change_world)
@@ -444,17 +468,17 @@ public static class TabCustomAlias
             ImGui.SetNextItemWidth(150f.Scale());
             WorldSelector.Instance.Draw(ref command.World);
             ImGui.SameLine();
-            ImGuiEx.Text("Select world");
+            ImGuiEx.Text("选择服务器");
         }
 
         if(command.Kind == CustomAliasKind.Use_Aethernet)
         {
             ImGui.SetNextItemWidth(150f.Scale());
-            if(ImGui.BeginCombo("Select aethernet shard to teleport to", command.Aetheryte == 0 ? "- Not selected -" : Utils.KnownAetherytes.SafeSelect(command.Aetheryte, command.Aetheryte.ToString()), ImGuiComboFlags.HeightLarge))
+            if(ImGui.BeginCombo("选择要传送到的城内以太之晶", command.Aetheryte == 0 ? "未选择" : Utils.KnownAetherytes.SafeSelect(command.Aetheryte, command.Aetheryte.ToString()), ImGuiComboFlags.HeightLarge))
             {
                 ref var filter = ref Ref<string>.Get($"Filter{command.ID}");
                 ImGui.SetNextItemWidth(200f);
-                ImGui.InputTextWithHint("##filter", "Filter", ref filter, 50);
+                ImGui.InputTextWithHint("##filter", "筛选", ref filter, 50);
                 foreach(var x in Utils.KnownAetherytesByCategories)
                 {
                     bool shouldHide(ref string filter, KeyValuePair<uint, string> v) => filter.Length > 0 && !v.Value.Contains(filter, StringComparison.OrdinalIgnoreCase) && !x.Key.Contains(filter, StringComparison.OrdinalIgnoreCase);
@@ -492,30 +516,30 @@ public static class TabCustomAlias
                 ImGui.TableNextRow();
 
                 ImGui.TableNextColumn();
-                ImGuiEx.TextV($"Center point: ");
+                ImGuiEx.TextV($"中心点");
                 ImGui.TableNextColumn();
                 Utils.DrawVector2Selector("center", ref command.CenterPoint);
 
                 ImGui.TableNextColumn();
-                ImGuiEx.TextV($"Exit point: ");
+                ImGuiEx.TextV($"出口点");
                 ImGui.TableNextColumn();
                 Utils.DrawVector3Selector($"exit{command.ID}", ref command.CircularExitPoint);
-                ImGui.Checkbox("Finish by walking to exit point", ref command.WalkToExit);
+                ImGui.Checkbox("最后步行到出口点", ref command.WalkToExit);
 
                 ImGui.TableNextColumn();
-                ImGuiEx.TextV($"Precision: ");
+                ImGuiEx.TextV($"精度");
                 ImGui.TableNextColumn();
                 ImGui.SetNextItemWidth(100f.Scale());
                 ImGui.DragFloat("##precision", ref command.Precision.ValidateRange(4f, 100f), 0.01f);
 
                 ImGui.TableNextColumn();
-                ImGuiEx.TextV($"Tolerance: ");
+                ImGuiEx.TextV($"容差");
                 ImGui.TableNextColumn();
                 ImGui.SetNextItemWidth(100f.Scale());
                 ImGui.DragInt("##tol", ref command.Tolerance.ValidateRange(1, (int)(command.Precision * 0.75f)), 0.01f);
 
                 ImGui.TableNextColumn();
-                ImGuiEx.TextV($"Distance limit: ");
+                ImGuiEx.TextV($"距离限制");
                 ImGui.TableNextColumn();
                 var en = command.Clamp != null;
                 if(ImGui.Checkbox($"##clamp", ref en))
@@ -547,7 +571,7 @@ public static class TabCustomAlias
                     if(Svc.Targets.Target != null)
                     {
                         ImGui.SameLine(0, 1);
-                        ImGuiEx.Text($"To target: {Player.DistanceTo(Svc.Targets.Target):F1}");
+                        ImGuiEx.Text($"距目标：{Player.DistanceTo(Svc.Targets.Target):F1}");
                     }
                 }
 
@@ -557,25 +581,25 @@ public static class TabCustomAlias
         if(command.Kind == CustomAliasKind.Interact)
         {
             ImGui.SetNextItemWidth(150f.Scale());
-            ImGuiEx.InputUint("Data ID", ref command.DataID);
+            ImGuiEx.InputUint("数据 ID", ref command.DataID);
             ImGui.SameLine(0, 1);
-            if(ImGuiEx.Button("Target", Svc.Targets.Target?.DataId != 0))
+            if(ImGuiEx.Button("使用当前目标", Svc.Targets.Target?.DataId != 0))
             {
                 command.DataID = Svc.Targets.Target.DataId;
             }
-            ImGuiEx.InputFloat(100f, "Approach before interacting to this distance", ref command.InteractDistance, 1, 1);
+            ImGuiEx.InputFloat(100f, "接近到此距离后再交互", ref command.InteractDistance, 1, 1);
         }
         if(command.Kind == CustomAliasKind.Mount_Up)
         {
-            ImGui.Checkbox("Only mount up if enabled in configuration", ref command.MountUpConditional);
+            ImGui.Checkbox("仅在设置允许时骑乘", ref command.MountUpConditional);
         }
         if(command.Kind.EqualsAny(CustomAliasKind.Select_Yes, CustomAliasKind.Select_List_Option, CustomAliasKind.Close_UI))
         {
             ImGuiEx.TextWrapped(command.Kind switch
             {
-                CustomAliasKind.Select_Yes => "Input question from the popup that you want to confirm (partial text is enough):",
-                CustomAliasKind.Close_UI => "Input addon names that you want to close (exact match required)",
-                _ => $"List entries that you would like to select/confirm:"
+                CustomAliasKind.Select_Yes => "输入要确认的弹窗提示文本，可只输入其中一部分。",
+                CustomAliasKind.Close_UI => "输入要关闭的窗口内部名称，须完全匹配。",
+                _ => $"列出要选择或确认的选项。"
             });
             if(ImGuiEx.BeginDefaultTable("ItemLst", ["~1", "2"], false))
             {
@@ -599,69 +623,69 @@ public static class TabCustomAlias
                     ImGui.PopID();
                 }
                 ImGui.EndTable();
-                if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "Add New Option"))
+                if(ImGuiEx.IconButtonWithText(FontAwesomeIcon.Plus, "添加选项"))
                 {
                     command.SelectOption.Add("");
                 }
             }
-            ImGuiEx.Checkbox("Excel text comparison option: only first", ref command.ExcelOnlyFirst);
+            ImGuiEx.Checkbox("查表匹配时仅使用第一项", ref command.ExcelOnlyFirst);
         }
 
         if(command.Kind.Equals(CustomAliasKind.Close_UI))
         {
-            ImGui.Checkbox("Wait for UI to be open first", ref command.RequireUiOpen);
+            ImGui.Checkbox("先等待窗口打开", ref command.RequireUiOpen);
             ImGui.SetNextItemWidth(150f);
-            ImGuiEx.SliderIntAsFloat("Timeout, seconds", ref command.Timeout, 2000, 10000);
-            ImGuiEx.Text("Double-click to input custom value");
+            ImGuiEx.SliderIntAsFloat("超时（秒）", ref command.Timeout, 2000, 10000);
+            ImGuiEx.Text("双击可手动输入");
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Wait))
         {
             ImGui.SetNextItemWidth(150f);
-            ImGuiEx.SliderIntAsFloat("Wait time, seconds", ref command.Timeout, 100, 30000);
-            ImGuiEx.Text("Double-click to input custom value");
+            ImGuiEx.SliderIntAsFloat("等待时间（秒）", ref command.Timeout, 100, 30000);
+            ImGuiEx.Text("双击可手动输入");
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Select_Yes, CustomAliasKind.Select_List_Option, CustomAliasKind.Confirm_Contents_Finder))
         {
-            ImGui.Checkbox("Skip on screen fade", ref command.StopOnScreenFade);
+            ImGui.Checkbox("画面淡出时跳过", ref command.StopOnScreenFade);
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Wait_for_Transition))
         {
-            ImGui.Checkbox("Require territory change", ref command.RequireTerritoryChange);
+            ImGui.Checkbox("要求切换地图", ref command.RequireTerritoryChange);
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Go_to_House, CustomAliasKind.Go_to_Apartment))
         {
             ImGui.SetNextItemWidth(150);
-            ImGuiEx.EnumCombo("Residential Aetheryte", ref command.ResidentialAetheryte);
+            Utils.ResidentialAetheryteEnumSelector("住宅区以太之光", ref command.ResidentialAetheryte);
             ImGui.SetNextItemWidth(150);
-            ImGui.InputInt("Ward", ref command.Ward);
+            ImGui.InputInt("小区", ref command.Ward);
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Go_to_House))
         {
             ImGui.SetNextItemWidth(150);
-            ImGui.InputInt("Plot", ref command.PlotOrApartment);
+            ImGui.InputInt("地皮编号", ref command.PlotOrApartment);
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Go_to_Apartment))
         {
             ImGui.SetNextItemWidth(150);
-            ImGui.InputInt("Apartment", ref command.PlotOrApartment);
-            ImGui.Checkbox("Subdivision", ref command.IsSubdivision);
+            ImGui.InputInt("公寓房号", ref command.PlotOrApartment);
+            ImGui.Checkbox("扩建区", ref command.IsSubdivision);
         }
 
         if(command.Kind.EqualsAny(CustomAliasKind.Use_Plugin_Command, CustomAliasKind.Send_Message))
         {
             if(command.Kind == CustomAliasKind.Use_Plugin_Command)
             {
-                ImGuiEx.TextWrapped($"This command will not be sent to server and will only be processed if you have appropriate plugin installed.");
+                ImGuiEx.TextWrapped($"此命令仅由对应的插件在本地处理。请先安装提供该命令的插件。");
             }
             else
             {
-                ImGuiEx.TextWrapped(ImGuiColors.DalamudYellow, $"This message or command can be sent to server. Consecutive messages are throttled automatically, but direct messages or yells must be spaced out manually with wait commands.");
+                ImGuiEx.TextWrapped(ImGuiColors.DalamudYellow, $"此消息或命令可能发送到服务器。连续消息会自动限速，悄悄话和呼喊需要手动插入等待命令。");
             }
             ImGuiEx.SetNextItemFullWidth();
             ImGui.InputText("##cmd", ref command.ChatCommand);

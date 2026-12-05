@@ -1107,6 +1107,15 @@ internal static unsafe partial class Utils
         return false;
     }
 
+    private static readonly Dictionary<string, ResidentialAetheryteKind> ResidentialAddressAliases = new(StringComparer.Ordinal)
+    {
+        ["海"] = ResidentialAetheryteKind.Limsa,
+        ["森"] = ResidentialAetheryteKind.Gridania,
+        ["沙"] = ResidentialAetheryteKind.Uldah,
+        ["白"] = ResidentialAetheryteKind.Kugane,
+        ["雪"] = ResidentialAetheryteKind.Foundation,
+    };
+
     public static bool TryParseWard(string s, out AddressBookEntry entry, out string? aetheryte, bool retry = false)
     {
         aetheryte = null;
@@ -1229,7 +1238,8 @@ internal static unsafe partial class Utils
 
     public static string ReplaceAddressBookRegex(string str)
     {
-        var cities = "goblet|the goblet|lavender beds|the lavender beds|lavender|lb|empy|empyreum|shiro|shirogane|mist|" + string.Join("|", TabAddressBook.ResidentialNames.Values.Select(Regex.Escape));
+        var chineseNames = TabAddressBook.ResidentialNames.Values.Concat(ResidentialAddressAliases.Keys);
+        var cities = "goblet|the goblet|lavender beds|the lavender beds|lavender|lb|empy|empyreum|shiro|shirogane|mist|" + string.Join("|", chineseNames.Select(Regex.Escape));
         var worlds = ExcelWorldHelper.GetPublicWorlds().Select(x => Regex.Escape(x.Name.ToString())).Join("|") + "|[a-z]{3,30}";
         return str.Replace("%worlds", worlds)
             .Replace("%delimiter", @"[\s\.\,，\-\(\)\t]{1,10}")
@@ -1276,6 +1286,8 @@ internal static unsafe partial class Utils
 
     public static ResidentialAetheryteKind? ParseResidentialAetheryteKind(string s)
     {
+        if(ResidentialAddressAliases.TryGetValue(s, out var alias)) return alias;
+
         foreach(var (kind, name) in TabAddressBook.ResidentialNames)
         {
             if(string.Equals(s, name, StringComparison.Ordinal)) return kind;

@@ -1,4 +1,5 @@
 ﻿using Dalamud.Game.ClientState.Objects.Types;
+using Dalamud.Memory;
 using ECommons.Automation;
 using ECommons.ExcelServices;
 using ECommons.GameFunctions;
@@ -116,7 +117,8 @@ internal static unsafe class WorldChange
             TaskChangeWorld.WVErrorDetected = false;
             return true;
         }
-        var x = (AddonSelectYesno*)Utils.GetSpecificYesno(text => Lang.ConfirmWorldVisit.Matches(text));
+        var x = (AddonSelectYesno*)Utils.GetSpecificYesno(text =>
+            text.Contains(targetWorld, StringComparison.Ordinal) && Lang.ConfirmWorldVisit.Matches(text));
         if(x != null)
         {
             if(x->YesButton->IsEnabled && EzThrottler.Throttle("ConfirmWorldVisit"))
@@ -130,38 +132,48 @@ internal static unsafe class WorldChange
 
     internal static bool? SelectWorldToVisit(string world)
     {
-        if(!Player.Available)
+        const int dataCenterCountValueIndex = 8;
+        const int worldNameOffset = 2; // The home and current world names precede the destinations.
+        if(!Player.Available || !TryGetAddonByName<AtkUnitBase>("WorldTravelSelect", out var addon) || !IsAddonReady(addon)
+            || addon->AtkValues == null || addon->AtkValuesCount <= dataCenterCountValueIndex
+            || addon->AtkValues[dataCenterCountValueIndex].Type != AtkValueType.UInt)
         {
             return false;
         }
 
-        var worlds = Utils.GetAvailableWorldDestinations(out var dcIndex);
-        var index = Array.IndexOf([.. worlds], world);
-        if(TryGetAddonByName<AtkUnitBase>("WorldTravelSelect", out var addon) && IsAddonReady(addon))
+        var atkModule = RaptureAtkModule.Instance();
+        if(atkModule == null) return false;
+        var strings = atkModule->AtkArrayDataHolder.GetStringArrayData((int)StringArrayType.WorldTranslate);
+        var numbers = atkModule->AtkArrayDataHolder.GetNumberArrayData((int)NumberArrayType.WorldTranslate);
+        if(strings == null || strings->StringArray == null || numbers == null || numbers->IntArray == null || numbers->Size < 1)
         {
-            if(index != -1)
-            {
-                if(EzThrottler.Throttle("SelectWorldToVisit", 1000))
-                {
-                    Callback.Fire(addon, true, 0, index + 2);
-                    return true;
-                }
-            }
-            else
-            {
-                if(true)
-                {
-                    var worldData = ExcelWorldHelper.Get(world);
-                    if(worldData != null)
-                    {
-                        var value = dcIndex.IndexOf(WorldDCGroupType.Get(worldData.Value.Unknown0).Name.ToString());
-                        if(value != -1 && EzThrottler.Throttle("ChangeDCWV", 100))
-                        {
-                            Callback.Fire(addon, true, 1, value);
-                        }
-                    }
-                }
-            }
+            return false;
+        }
+
+        var dataCenterCount = addon->AtkValues[dataCenterCountValueIndex].UInt;
+        var worldSlotCount = numbers->IntArray[0];
+        if(dataCenterCount == 0 || worldSlotCount < worldNameOffset || dataCenterCount + (long)worldSlotCount > strings->Size)
+        {
+            return false;
+        }
+
+        for(var slot = worldNameOffset; slot < worldSlotCount; slot++)
+        {
+            var name = strings->StringArray[(int)dataCenterCount + slot];
+            if(!name.HasValue || MemoryHelper.ReadStringNullTerminated((nint)name.Value).Trim() != world) continue;
+            if(!EzThrottler.Throttle("SelectWorldToVisit", 1000)) return false;
+            Callback.Fire(addon, true, 0, slot);
+            return true;
+        }
+
+        if(dataCenterCount == 1 || !ExcelWorldHelper.TryGet(world, out var destination)) return false;
+        var dataCenter = WorldDCGroupType.Get(destination.Unknown0).Name.ToString();
+        for(var index = 0; index < dataCenterCount; index++)
+        {
+            var name = strings->StringArray[index];
+            if(!name.HasValue || MemoryHelper.ReadStringNullTerminated((nint)name.Value).Trim() != dataCenter) continue;
+            if(EzThrottler.Throttle("ChangeDCWV", 100)) Callback.Fire(addon, true, 1, index);
+            break;
         }
         return false;
     }

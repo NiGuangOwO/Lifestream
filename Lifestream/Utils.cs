@@ -1899,44 +1899,6 @@ internal static unsafe partial class Utils
         return addon;
     }
 
-    internal static List<string> GetAvailableWorldDestinations(out List<string> dataCenterIndex)
-    {
-        dataCenterIndex = [];
-        var ret = new List<string>();
-        var stringArray = RaptureAtkModule.Instance()->AtkArrayDataHolder.StringArrays[(int)StringArrayType.WorldTranslate];
-        if(stringArray != null)
-        {
-            var numDatacenters = ExcelWorldHelper.GetVisualDataCenters(ECommons.GameHelpers.Player.CurrentWorld.Value.GetRegion(), true).Length;
-            int startIndex = 2 + numDatacenters;
-            //PluginLog.Debug($"numDatacenters {numDatacenters}, startIndex {startIndex}");
-            for(var i = startIndex; i < startIndex + 8; i++)
-            {
-                var str = stringArray->StringArray[i];
-                if(str.HasValue)
-                {
-                    var worldName = MemoryHelper.ReadStringNullTerminated((nint)str.Value).Trim();
-                    if(worldName.IsNullOrEmpty()) break;
-                    ret.Add(worldName);
-                }
-            }
-            for(int i = 0; i < numDatacenters; i++)
-            {
-                var str = stringArray->StringArray[i];
-                if(str.HasValue)
-                {
-                    var dcName = MemoryHelper.ReadStringNullTerminated((nint)str.Value).Trim();
-                    if(dcName.IsNullOrEmpty()) break;
-                    dataCenterIndex.Add(dcName);
-                }
-                else
-                {
-                    break;
-                }
-            }
-        }
-        return ret;
-    }
-
     internal static string[] GetAvailableAethernetDestinations()
     {
         if(TryGetAddonByName<AtkUnitBase>("TelepotTown", out var addon) && IsAddonReady(addon))

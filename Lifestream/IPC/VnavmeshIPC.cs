@@ -1,9 +1,13 @@
-﻿using ECommons.EzIpcManager;
+﻿using Dalamud.Plugin.Ipc;
+using ECommons.EzIpcManager;
 
 namespace Lifestream.IPC;
 #pragma warning disable CS8632
 public class VnavmeshIPC
 {
+    private readonly ICallGateSubscriber<bool> isReadySubscriber;
+    public bool IsAvailable => isReadySubscriber.HasFunction;
+
     [EzIPC("Nav.IsReady", wrapper: SafeWrapper.None)] private readonly Func<bool> IsReadyNoWrapper;
     public bool? IsReady()
     {
@@ -43,6 +47,7 @@ public class VnavmeshIPC
 
     public VnavmeshIPC()
     {
+        isReadySubscriber = Svc.PluginInterface.GetIpcSubscriber<bool>("vnavmesh.Nav.IsReady");
         ECommonsMain.ReducedLogging = true;
         EzIPC.Init(this, "vnavmesh", SafeWrapper.AnyException);
         ECommonsMain.ReducedLogging = false;

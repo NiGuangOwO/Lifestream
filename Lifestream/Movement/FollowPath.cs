@@ -62,10 +62,10 @@ public class FollowPath : IDisposable
         {
             if(WaypointsInternal.Count > MaxWaypoints) MaxWaypoints = WaypointsInternal.Count;
             if(EzThrottler.Check(FollowPathTime)) EzThrottler.Throttle(FollowPathTime, 60000, true);
-            if(S.Ipc.VnavmeshIPC.IsRunning())
+            if(S.Ipc.NavmeshIPC.TryGetRunningProvider(out var runningProvider))
             {
                 WaypointsInternal.Clear();
-                DuoLog.Error($"检测到 vnavmesh 正在移动角色，已停止 Lifestream 的所有任务。");
+                DuoLog.Error($"检测到 {runningProvider} 正在移动角色，已停止 Lifestream 的所有任务。");
                 break;
             }
             if(EzThrottler.Check(FollowPathTime))

@@ -112,7 +112,7 @@ public static unsafe class TaskISShortcut
             P.TaskManager.Enqueue(Utils.WaitForScreen);
             P.TaskManager.Enqueue(() =>
             {
-                if(!(Svc.PluginInterface.InstalledPlugins.Any(x => x.InternalName == "vnavmesh" && x.IsLoaded)))
+                if(!S.Ipc.NavmeshIPC.IsAvailable)
                 {
                     PluginLog.Warning($"Navmesh not found, will not continue navigation");
                     return null;
@@ -122,13 +122,23 @@ public static unsafe class TaskISShortcut
                     return true;
                 }
             });
-            P.TaskManager.Enqueue(S.Ipc.VnavmeshIPC.IsReady);
+            P.TaskManager.Enqueue(() => S.Ipc.NavmeshIPC.IsReady(false));
             P.TaskManager.Enqueue(() =>
             {
-                var task = S.Ipc.VnavmeshIPC.Pathfind(Player.Position, point, false);
+                var task = S.Ipc.NavmeshIPC.Pathfind(Player.Position, point, false);
                 P.TaskManager.Enqueue(() =>
                 {
+                    if(task == null)
+                    {
+                        DuoLog.Error($"寻路失败，未能启动路径规划。");
+                        return null;
+                    }
                     if(!task.IsCompleted) return false;
+                    if(!task.IsCompletedSuccessfully || task.Result == null)
+                    {
+                        DuoLog.Error($"寻路失败，未能生成有效路径。");
+                        return null;
+                    }
                     var path = task.Result;
                     P.TaskManager.Enqueue(() => TaskMoveToHouse.UseSprint(false));
                     P.TaskManager.Enqueue(() => P.FollowPath.Move([.. path], true));

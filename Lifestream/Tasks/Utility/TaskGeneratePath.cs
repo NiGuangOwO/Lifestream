@@ -8,16 +8,16 @@ public static class TaskGeneratePath
 {
     public static void Enqueue(int plotNum, PlotInfo info)
     {
-        P.TaskManager.Enqueue(() => !S.Ipc.VnavmeshIPC.PathfindInProgress());
+        P.TaskManager.Enqueue(() => !S.Ipc.NavmeshIPC.PathfindInProgress());
         P.TaskManager.Enqueue(() =>
         {
             DuoLog.Information($"开始计算 {plotNum + 1} 号地皮的路线，起点为 {Svc.Data.GetExcelSheet<HousingAethernet>().GetRow(info.AethernetID).PlaceName.Value.Name}");
-            var task = S.Ipc.VnavmeshIPC.Pathfind(Player.Object.Position, info.Front, false);
+            var task = S.Ipc.NavmeshIPC.Pathfind(Player.Object.Position, info.Front, false);
             P.TaskManager.InsertMulti(
-                new(() => task.IsCompleted),
+                new(() => task == null || task.IsCompleted),
                 new(() =>
                 {
-                    if(!task.IsCompletedSuccessfully)
+                    if(task == null || !task.IsCompletedSuccessfully || task.Result == null || task.Result.Count == 0)
                     {
                         DuoLog.Error($"路线计算失败");
                         return null;
@@ -36,15 +36,15 @@ public static class TaskGeneratePath
 
     public static void EnqueueValidate(int plotNum, PlotInfo info, ResidentialAetheryte aetheryte)
     {
-        P.TaskManager.Enqueue(() => !S.Ipc.VnavmeshIPC.PathfindInProgress());
+        P.TaskManager.Enqueue(() => !S.Ipc.NavmeshIPC.PathfindInProgress());
         P.TaskManager.Enqueue(() =>
         {
-            var task = S.Ipc.VnavmeshIPC.Pathfind(Player.Object.Position, info.Front, false);
+            var task = S.Ipc.NavmeshIPC.Pathfind(Player.Object.Position, info.Front, false);
             P.TaskManager.InsertMulti(
-                new(() => task.IsCompleted),
+                new(() => task == null || task.IsCompleted),
                 new(() =>
                 {
-                    if(!task.IsCompletedSuccessfully)
+                    if(task == null || !task.IsCompletedSuccessfully || task.Result == null || task.Result.Count == 0)
                     {
                         DuoLog.Error($"路线计算失败");
                         return null;

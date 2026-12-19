@@ -137,7 +137,11 @@ public unsafe class CustomAliasCommand
         else if(Kind == CustomAliasKind.Navmesh_to_point)
         {
             P.TaskManager.Enqueue(() => Territory == 0 || Territory == Player.Territory, $"{Kind}: Wait for selected territory");
-            P.TaskManager.Enqueue(() => IsScreenReady() && Player.Interactable && S.Ipc.VnavmeshIPC.IsReady() == true, $"{Kind}: Wait for screen and player interactable and vnav ready", new(timeLimitMS: 5 * 60 * 1000));
+            P.TaskManager.Enqueue(() =>
+            {
+                if(!IsScreenReady() || !Player.Interactable) return false;
+                return S.Ipc.NavmeshIPC.IsReady(UseFlight);
+            }, $"{Kind}: Wait for screen and player interactable and nav ready", new(timeLimitMS: 5 * 60 * 1000));
             if(IsUsingTAForMovement())
             {
                 P.TaskManager.Enqueue(() =>
@@ -156,15 +160,26 @@ public unsafe class CustomAliasCommand
                 if(UseFlight) P.TaskManager.Enqueue(FlightTasks.FlyIfCan);
                 P.TaskManager.Enqueue(() =>
                 {
-                    if(S.Ipc.VnavmeshIPC.IsReady() != true) return false;
-                    var task = S.Ipc.VnavmeshIPC.Pathfind(Player.Position, Point, UseFlight);
+                    var ready = S.Ipc.NavmeshIPC.IsReady(UseFlight);
+                    if(ready == null) return null;
+                    if(ready != true) return false;
+                    var task = S.Ipc.NavmeshIPC.Pathfind(Player.Position, Point, UseFlight);
                     P.TaskManager.InsertMulti(
-                        new(() => task?.IsCompleted == true, new(timeLimitMS:5.Minutes())),
+                        new(() => task?.IsCompleted == true, new(timeLimitMS: 5.Minutes())),
                         new(() => TaskMoveToHouse.UseSprint(false)),
-                        new(() => P.FollowPath.Move([.. task.Result, .. appendMovement], true))
+                        new(() =>
+                        {
+                            if(task is { IsCompletedSuccessfully: true, Result: not null })
+                            {
+                                P.FollowPath.Move([.. task.Result, .. appendMovement], true);
+                                return true;
+                            }
+                            DuoLog.Error($"寻路失败，未能生成有效路径。");
+                            return null;
+                        })
                         );
                     return true;
-                }, new(timeLimitMS:5.Minutes()));
+                }, new(timeLimitMS: 5.Minutes()));
 
                 P.TaskManager.Enqueue(WaitForMoveEndOrOccupied, $"{Kind}: Wait until move ends/occupied", new(timeLimitMS:7.Minutes()));
                 P.TaskManager.Enqueue(() => IsScreenReady() && Player.Interactable, $"{Kind}: Wait for screen and player interactable");

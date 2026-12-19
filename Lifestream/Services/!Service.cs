@@ -32,6 +32,8 @@ public static class Service
         public static IPCProvider IPCProvider { get; private set; }
         public static TextAdvanceIPC TextAdvanceIPC { get; private set; }
         public static VnavmeshIPC VnavmeshIPC { get; private set; }
+        public static NavexIPC NavexIPC { get; private set; }
+        public static NavmeshIPC NavmeshIPC { get; private set; }
         public static WotsitManager WotsitManager { get; private set; }
         public static SplatoonManager SplatoonManager { get; private set; }
     }

@@ -10,6 +10,7 @@ public class WotsitManager : IDisposable
     // Map from registered Guid string to the entry.
     private readonly Dictionary<string, WotsitEntry> _registered = [];
     private HashSet<WotsitEntry> _lastEntries = [];
+    private bool _pendingReinitAfterTerritoryChange;
 
     private readonly ICallGateSubscriber<bool> _faAvailable;
     private readonly ICallGateSubscriber<string, bool> _faInvoke;
@@ -33,6 +34,7 @@ public class WotsitManager : IDisposable
 
     public void Dispose()
     {
+        ClearPendingTerritoryReinit();
         ClearWotsit();
         _faAvailable?.Unsubscribe(OnAvailable);
         _faInvoke?.Unsubscribe(HandleInvoke);
@@ -93,12 +95,14 @@ public class WotsitManager : IDisposable
 
     private void OnLogin()
     {
+        ClearPendingTerritoryReinit();
         PluginLog.Debug("WotsitManager: ProperOnLogin.Available triggered, forcing re-registration");
         MaybeTryInit(true);
     }
 
     private void OnLogout(int type, int code)
     {
+        ClearPendingTerritoryReinit();
         PluginLog.Debug("WotsitManager: ClientState.Logout triggered, clearing wotsit");
         TryClearWotsit();
     }
@@ -115,8 +119,43 @@ public class WotsitManager : IDisposable
 
     private void TerritoryChanged(uint territory)
     {
-        PluginLog.Debug($"WotsitManager: Territory changed to {territory}, attempting re-registration");
+        if(Player.Available)
+        {
+            ClearPendingTerritoryReinit();
+            PluginLog.Debug($"WotsitManager: Territory changed to {territory}, attempting re-registration");
+            MaybeTryInit(false);
+        }
+        else if(!_pendingReinitAfterTerritoryChange)
+        {
+            _pendingReinitAfterTerritoryChange = true;
+            Svc.Framework.Update += OnFrameworkUpdateAfterTerritoryChange;
+            PluginLog.Debug($"WotsitManager: Territory changed to {territory} while player unavailable, deferring re-registration");
+        }
+    }
+
+    private void OnFrameworkUpdateAfterTerritoryChange(object _)
+    {
+        if(!_pendingReinitAfterTerritoryChange)
+        {
+            Svc.Framework.Update -= OnFrameworkUpdateAfterTerritoryChange;
+            return;
+        }
+        if(!Player.Available)
+        {
+            return;
+        }
+        ClearPendingTerritoryReinit();
+        PluginLog.Debug("WotsitManager: Player available after territory change, attempting re-registration");
         MaybeTryInit(false);
+    }
+
+    private void ClearPendingTerritoryReinit()
+    {
+        if(_pendingReinitAfterTerritoryChange)
+        {
+            _pendingReinitAfterTerritoryChange = false;
+            Svc.Framework.Update -= OnFrameworkUpdateAfterTerritoryChange;
+        }
     }
 
     public void MaybeTryInit(bool force = false)

@@ -427,7 +427,10 @@ internal static unsafe class UISettings
         .Section("超域传送")
         .Widget(() =>
         {
-            ImGui.Checkbox($"允许超域传送", ref C.AllowDcTransfer);
+            if(ImGui.Checkbox($"允许超域传送", ref C.AllowDcTransfer))
+            {
+                S.Ipc.WotsitManager.MaybeTryInit(false);
+            }
             ImGui.Checkbox($"超域传送前退出小队", ref C.LeavePartyBeforeLogout);
             ImGui.Checkbox($"不在休息区时，超域传送前先传送到中转以太之光", ref C.TeleportToGatewayBeforeLogout);
             ImGui.Checkbox($"完成超域传送后传送到中转以太之光", ref C.DCReturnToGateway);
@@ -477,6 +480,22 @@ internal static unsafe class UISettings
             {
                 ImGui.Indent();
                 if(ImGui.Checkbox("收录服务器选择窗口", ref C.WotsitIntegrationIncludes.WorldSelect))
+                {
+                    anyChanged = true;
+                }
+                if(ImGui.Checkbox("收录快速跨界传送（同大区服务器）", ref C.WotsitIntegrationIncludes.WorldVisit))
+                {
+                    anyChanged = true;
+                }
+                if(ImGui.Checkbox("收录快速超域传送（其他大区服务器）", ref C.WotsitIntegrationIncludes.CrossDCWorldTravel))
+                {
+                    anyChanged = true;
+                }
+                if(!C.AllowDcTransfer && C.WotsitIntegrationIncludes.CrossDCWorldTravel)
+                {
+                    ImGuiEx.HelpMarker("需先启用“允许超域传送”后才会向 Wotsit 注册其他大区服务器。", ImGuiColors.DalamudYellow);
+                }
+                if(ImGui.Checkbox("收录返回原始服务器", ref C.WotsitIntegrationIncludes.ReturnToHomeWorld))
                 {
                     anyChanged = true;
                 }

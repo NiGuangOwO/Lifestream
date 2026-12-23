@@ -1,4 +1,5 @@
 ﻿using Dalamud.Utility;
+using ECommons.ExcelServices;
 using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Lifestream.Data;
@@ -50,6 +51,11 @@ public static class WotsitEntryGenerator
         var includes = C.WotsitIntegrationIncludes;
 
         foreach(var entry in Generic(includes))
+        {
+            yield return entry;
+        }
+
+        foreach(var entry in WorldTravel(includes))
         {
             yield return entry;
         }
@@ -194,6 +200,78 @@ public static class WotsitEntryGenerator
                 IconId = 23,
                 Callback = () => TaskISShortcut.Enqueue(),
             };
+        }
+    }
+
+    private static IEnumerable<WotsitEntry> WorldTravel(WotsitIntegrationIncludedItems includes)
+    {
+        if((!includes.WorldVisit && !includes.CrossDCWorldTravel && !includes.ReturnToHomeWorld) || !Player.Available)
+        {
+            yield break;
+        }
+
+        var currentWorld = Player.Object?.CurrentWorld.ValueNullable;
+        var homeWorld = Player.Object?.HomeWorld.ValueNullable;
+        if(currentWorld == null || homeWorld == null || currentWorld.Value.DataCenter.RowId == 0 || homeWorld.Value.RowId == 0)
+        {
+            yield break;
+        }
+
+        var currentWorldId = currentWorld.Value.RowId;
+        var currentDcId = currentWorld.Value.DataCenter.RowId;
+        var homeWorldId = homeWorld.Value.RowId;
+        var homeDcId = homeWorld.Value.DataCenter.RowId;
+        var homeWorldName = homeWorld.Value.Name.ToString();
+        var homeDcName = homeWorld.Value.DataCenter.ValueNullable?.Name.ToString() ?? "";
+        var playerName = Player.Name ?? "";
+
+        if(includes.ReturnToHomeWorld && currentWorldId != homeWorldId && !string.IsNullOrEmpty(homeWorldName) && (currentDcId == homeDcId || C.AllowDcTransfer))
+        {
+            if(!Utils.IsTravelBlocked(playerName, homeWorldId, currentWorldId, homeWorldId))
+            {
+                yield return WotsitEntry.ReturnToHomeWorld(homeWorldName, homeDcName);
+            }
+        }
+
+        if(includes.WorldVisit || (includes.CrossDCWorldTravel && C.AllowDcTransfer))
+        {
+            var (sameDcWorlds, crossDcWorlds) = S.Data.DataStore.BuildWorlds(currentDcId, homeWorldId);
+
+            if(includes.WorldVisit)
+            {
+                foreach(var worldName in sameDcWorlds)
+                {
+                    var world = ExcelWorldHelper.Get(worldName);
+                    if(world == null || world.Value.RowId == currentWorldId)
+                    {
+                        continue;
+                    }
+                    if(Utils.IsTravelBlocked(playerName, homeWorldId, currentWorldId, world.Value.RowId))
+                    {
+                        continue;
+                    }
+                    var dcName = world.Value.DataCenter.ValueNullable?.Name.ToString() ?? "";
+                    yield return WotsitEntry.WorldTravel(worldName, dcName, false);
+                }
+            }
+
+            if(includes.CrossDCWorldTravel && C.AllowDcTransfer)
+            {
+                foreach(var worldName in crossDcWorlds)
+                {
+                    var world = ExcelWorldHelper.Get(worldName);
+                    if(world == null || world.Value.RowId == currentWorldId)
+                    {
+                        continue;
+                    }
+                    if(Utils.IsTravelBlocked(playerName, homeWorldId, currentWorldId, world.Value.RowId))
+                    {
+                        continue;
+                    }
+                    var dcName = world.Value.DataCenter.ValueNullable?.Name.ToString() ?? "";
+                    yield return WotsitEntry.WorldTravel(worldName, dcName, true);
+                }
+            }
         }
     }
 

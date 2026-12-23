@@ -2,6 +2,9 @@
 public class WotsitIntegrationIncludedItems
 {
     public bool WorldSelect = true;
+    public bool WorldVisit = true;
+    public bool CrossDCWorldTravel = true;
+    public bool ReturnToHomeWorld = true;
     public bool PropertyAuto = false;
     // The built-in Wotsit integration for Teleporter usually ranks higher
     // than our custom entries, so we disable these by default.

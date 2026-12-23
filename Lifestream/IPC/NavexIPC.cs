@@ -7,7 +7,7 @@ namespace Lifestream.IPC;
 #pragma warning disable CS8632
 public class NavexIPC : IDisposable
 {
-    public enum PlanMode
+    public enum NavigationMode
     {
         Hybrid = 0,
         Ground = 1,
@@ -68,7 +68,11 @@ public class NavexIPC : IDisposable
 
     public bool? IsReady(bool needFlight = false)
     {
-        if(!IsAvailable) return null;
+        if(!IsAvailable)
+        {
+            DuoLog.Error($"未找到 Navex，寻路失败");
+            return null;
+        }
         return needFlight ? NavIsReady() : IsGroundReady();
     }
 
@@ -98,7 +102,7 @@ public class NavexIPC : IDisposable
     public bool PathfindAndMoveTo(Vector3 dest, bool fly)
     {
         if(!IsAvailable) return false;
-        var mode = fly ? (int)PlanMode.Hybrid : (int)PlanMode.Ground;
+        var mode = fly ? (int)NavigationMode.Hybrid : (int)NavigationMode.Ground;
         return MoveTo(dest, mode, 0f) != 0UL;
     }
 
@@ -120,14 +124,15 @@ public class NavexIPC : IDisposable
     {
         if(!IsAvailable)
         {
+            DuoLog.Error($"未找到 Navex，寻路失败");
             return Task.FromResult<List<Vector3>?>(null);
         }
 
-        var mode = fly ? (int)PlanMode.Hybrid : (int)PlanMode.Ground;
+        var mode = fly ? (int)NavigationMode.Hybrid : (int)NavigationMode.Ground;
         var planId = PlanCreate(from, to, mode, 0f);
         if(planId == 0UL)
         {
-            PluginLog.Warning($"[Navex] 无法创建寻路规划: {from} -> {to}, mode={(PlanMode)mode}");
+            PluginLog.Warning($"[Navex] 无法创建寻路规划: {from} -> {to}, mode={(NavigationMode)mode}");
             return Task.FromResult<List<Vector3>?>(null);
         }
 
@@ -140,6 +145,7 @@ public class NavexIPC : IDisposable
         var stopwatch = Stopwatch.StartNew();
         try
         {
+            var cancelToken = disposeCts.Token;
             while(true)
             {
                 if(!IsAvailable)
@@ -160,7 +166,7 @@ public class NavexIPC : IDisposable
                         return null;
                     }
 
-                    await Task.Delay(PollIntervalMs, disposeCts.Token).ConfigureAwait(false);
+                    await Task.Delay(PollIntervalMs, cancelToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -173,7 +179,7 @@ public class NavexIPC : IDisposable
                 return null;
             }
         }
-        catch(OperationCanceledException)
+        catch(Exception e) when(e is OperationCanceledException or ObjectDisposedException)
         {
             if(IsAvailable)
             {

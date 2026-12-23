@@ -140,7 +140,7 @@ public unsafe class CustomAliasCommand
             P.TaskManager.Enqueue(() =>
             {
                 if(!IsScreenReady() || !Player.Interactable) return false;
-                return S.Ipc.NavmeshIPC.IsReady(UseFlight);
+                return S.Ipc.NavexIPC.IsReady(UseFlight);
             }, $"{Kind}: Wait for screen and player interactable and nav ready", new(timeLimitMS: 5 * 60 * 1000));
             if(IsUsingTAForMovement())
             {
@@ -160,10 +160,10 @@ public unsafe class CustomAliasCommand
                 if(UseFlight) P.TaskManager.Enqueue(FlightTasks.FlyIfCan);
                 P.TaskManager.Enqueue(() =>
                 {
-                    var ready = S.Ipc.NavmeshIPC.IsReady(UseFlight);
+                    var ready = S.Ipc.NavexIPC.IsReady(UseFlight);
                     if(ready == null) return null;
                     if(ready != true) return false;
-                    var task = S.Ipc.NavmeshIPC.Pathfind(Player.Position, Point, UseFlight);
+                    var task = S.Ipc.NavexIPC.Pathfind(Player.Position, Point, UseFlight);
                     P.TaskManager.InsertMulti(
                         new(() => task?.IsCompleted == true, new(timeLimitMS: 5.Minutes())),
                         new(() => TaskMoveToHouse.UseSprint(false)),

@@ -112,9 +112,9 @@ public static unsafe class TaskISShortcut
             P.TaskManager.Enqueue(Utils.WaitForScreen);
             P.TaskManager.Enqueue(() =>
             {
-                if(!S.Ipc.NavmeshIPC.IsAvailable)
+                if(!S.Ipc.NavexIPC.IsAvailable)
                 {
-                    PluginLog.Warning($"Navmesh not found, will not continue navigation");
+                    PluginLog.Warning($"Navex not found, will not continue navigation");
                     return null;
                 }
                 else
@@ -122,10 +122,10 @@ public static unsafe class TaskISShortcut
                     return true;
                 }
             });
-            P.TaskManager.Enqueue(() => S.Ipc.NavmeshIPC.IsReady(false));
+            P.TaskManager.Enqueue(() => S.Ipc.NavexIPC.IsReady(false));
             P.TaskManager.Enqueue(() =>
             {
-                var task = S.Ipc.NavmeshIPC.Pathfind(Player.Position, point, false);
+                var task = S.Ipc.NavexIPC.Pathfind(Player.Position, point, false);
                 P.TaskManager.Enqueue(() =>
                 {
                     if(task == null)
@@ -144,7 +144,7 @@ public static unsafe class TaskISShortcut
                     P.TaskManager.Enqueue(() => P.FollowPath.Move([.. path], true));
                     return true;
                 }, "Build path");
-            }, "Master navmesh task");
+            }, "Master Navex task");
         }
     }
 }

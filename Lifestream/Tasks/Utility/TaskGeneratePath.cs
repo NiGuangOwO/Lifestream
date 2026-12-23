@@ -8,11 +8,11 @@ public static class TaskGeneratePath
 {
     public static void Enqueue(int plotNum, PlotInfo info)
     {
-        P.TaskManager.Enqueue(() => !S.Ipc.NavmeshIPC.PathfindInProgress());
+        P.TaskManager.Enqueue(() => !S.Ipc.NavexIPC.PathfindInProgress());
         P.TaskManager.Enqueue(() =>
         {
             DuoLog.Information($"开始计算 {plotNum + 1} 号地皮的路线，起点为 {Svc.Data.GetExcelSheet<HousingAethernet>().GetRow(info.AethernetID).PlaceName.Value.Name}");
-            var task = S.Ipc.NavmeshIPC.Pathfind(Player.Object.Position, info.Front, false);
+            var task = S.Ipc.NavexIPC.Pathfind(Player.Object.Position, info.Front, false);
             P.TaskManager.InsertMulti(
                 new(() => task == null || task.IsCompleted),
                 new(() =>
@@ -36,10 +36,10 @@ public static class TaskGeneratePath
 
     public static void EnqueueValidate(int plotNum, PlotInfo info, ResidentialAetheryte aetheryte)
     {
-        P.TaskManager.Enqueue(() => !S.Ipc.NavmeshIPC.PathfindInProgress());
+        P.TaskManager.Enqueue(() => !S.Ipc.NavexIPC.PathfindInProgress());
         P.TaskManager.Enqueue(() =>
         {
-            var task = S.Ipc.NavmeshIPC.Pathfind(Player.Object.Position, info.Front, false);
+            var task = S.Ipc.NavexIPC.Pathfind(Player.Object.Position, info.Front, false);
             P.TaskManager.InsertMulti(
                 new(() => task == null || task.IsCompleted),
                 new(() =>

@@ -191,8 +191,8 @@ internal static unsafe class UIDebug
                     var aetheryte = S.Data.ResidentialAethernet.ActiveAetheryte ?? S.Data.ResidentialAethernet.GetFromIGameObject(Svc.Targets.Target);
                     if(aetheryte != null)
                     {
-                        P.TaskManager.Enqueue(() => S.Ipc.NavmeshIPC.Rebuild());
-                        P.TaskManager.Enqueue(() => S.Ipc.NavmeshIPC.IsReady(false), TaskSettings.TimeoutInfinite);
+                        P.TaskManager.Enqueue(() => S.Ipc.NavexIPC.Rebuild());
+                        P.TaskManager.Enqueue(() => S.Ipc.NavexIPC.IsReady(false), TaskSettings.TimeoutInfinite);
                         for(var i = 0; i < plots.Count; i++)
                         {
                             var x = plots[i];
@@ -252,7 +252,7 @@ internal static unsafe class UIDebug
                                 foreach(var x in candidates)
                                 {
                                     DuoLog.Information($"候选点：{S.Data.ResidentialAethernet.GetFromIGameObject(x).Value.Name}");
-                                    var path = S.Ipc.NavmeshIPC.Pathfind(plot.Front, x.Position, false);
+                                    var path = S.Ipc.NavexIPC.Pathfind(plot.Front, x.Position, false);
                                     path.Wait();
                                     if(path.IsCompletedSuccessfully && path.Result != null && path.Result.Count > 0)
                                     {
